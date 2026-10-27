@@ -14,7 +14,7 @@
 
 **Aprofundamento tático:** Antes de escrever qualquer código de uma funcionalidade nova, desenhe o caminho dela em cinco linhas: o que o usuário faz, que dado sai do navegador, o que o servidor precisa checar, o que precisa ser gravado ou lido, e o que volta para a tela. Esse exercício de dois minutos revela, quase sempre, a pergunta que você ainda não sabia que precisava responder (por exemplo, "o que acontece se o usuário clicar duas vezes?"). Depois classifique cada linha como apresentação, domínio ou dados, e pergunte onde a regra de negócio mora. A regra de ouro é que regra de negócio nunca deve viver só na tela: a tela pode ser contornada por qualquer pessoa com as ferramentas do navegador, então a decisão que importa precisa ser confirmada no servidor.
 
-**Exemplo prático:** A própria Evolveacademy é um mapa didático de camadas. A página da aula (apresentação) é montada com React e Next.js; a função que busca uma aula pelo slug (acesso a dados) conversa com o Postgres do Supabase; e a regra de que uma matrícula só é válida se estiver ativa (domínio) vive em funções do servidor, não em um botão escondido. Ao longo do curso, vamos mexer em todas essas peças com o mesmo projeto como referência, para que cada módulo se conecte ao anterior.
+**Exemplo prático:** A própria Evolveacademy é um mapa didático de camadas. A página da aula (apresentação) é montada com React e Next.js; a função que busca uma aula pelo slug (acesso a dados) conversa com o Postgres do Supabase; e a regra de que uma matrícula só é válida se estiver ativa (domínio) vive em funções do servidor, não em um botão escondido. Ao longo do curso, vamos mexer em todas essas peças com o mesmo projeto como referência, para que cada módulo se conecte ao anterior. As referências ao código do projeto descrevem o repositório em outubro de 2026; ele continua evoluindo, e o histórico do Git é a fonte de verdade sobre o estado atual.
 
 **Contraexemplo:** Anúncios de vaga que pedem "full-stack" listando quinze tecnologias, de design a DevOps, passando por três linguagens e dois bancos, descrevem na prática um time inteiro comprimido numa pessoa. O resultado conhecido é o profissional sobrecarregado, raso em tudo, que acumula dívida técnica porque ninguém com profundidade revisa nada. Full-stack saudável é largura com critério, dentro de um contexto em que existe pelo menos uma área em que a pessoa é forte de verdade.
 
@@ -40,6 +40,15 @@ mkdir meu-projeto && cd meu-projeto
 git init
 npm init -y
 printf "node_modules\n.env\n" > .gitignore
+git add .
+git commit -m "chore: inicia projeto"
+```
+No Windows PowerShell 5.1, que não aceita `&&` nem `printf`, os mesmos passos ficam assim (no Git Bash ou no WSL, vale o bloco acima):
+```powershell
+mkdir meu-projeto; cd meu-projeto
+git init
+npm init -y
+"node_modules`n.env" | Set-Content .gitignore
 git add .
 git commit -m "chore: inicia projeto"
 ```
@@ -71,10 +80,14 @@ const aulas = [
 ];
 
 const titulos = aulas.map(({ title }) => title);
-const longas = aulas.filter((a) => (a.minutos ?? 10) > 10);
 const comAutor = aulas.map((a) => ({ ...a, autor: a.autor?.nome ?? 'Equipe' }));
+
+const duracao = (aula) => aula.minutos ?? 10;
+const duracaoErrada = (aula) => aula.minutos || 10;
+duracao(aulas[0]);        // 0  (zero é um valor válido e foi respeitado)
+duracaoErrada(aulas[0]);  // 10 (o zero foi tratado como se fosse ausente)
 ```
-O `map` com desestruturação extrai os títulos, o `??` respeita o `0` de `minutos` (com `||` ele viraria 10 e a aula "Intro" seria tratada como se tivesse duração padrão), e o spread cria cópias novas sem alterar a lista original.
+O `map` com desestruturação extrai os títulos, o spread cria cópias novas sem alterar a lista original, e a diferença entre os dois operadores aparece na aula "Intro", de `minutos: 0`: o `??` só aplica o padrão a `null` ou `undefined` e mantém o 0, enquanto o `||` trata o 0 como ausente e devolve 10.
 
 **Contraexemplo:** Código com `var` dentro de um `for` que cria funções assíncronas é o caso clássico de bug por escopo: todas as funções enxergam a mesma variável e usam o valor final do laço, não o de cada volta. Com `let`, cada iteração tem sua própria variável e o problema desaparece. Esse tipo de bug ainda aparece em código legado e é difícil de achar porque o erro não está onde o sintoma aparece.
 
@@ -168,7 +181,14 @@ O compilador impede que alguém escreva `status: 'pendente'` sem decidir, consci
 
 **Aprofundamento tático:** Uma regra simples de tamanho: um PR deve ser pequeno o bastante para ser revisado com atenção em quinze minutos. PRs gigantes recebem aprovações superficiais, porque ninguém consegue ler duas mil linhas com cuidado. Escreva a descrição do PR para quem não estava na sua cabeça: o que muda, por que muda e como testar. Para a mensagem de commit, use o tipo certo (`feat` para funcionalidade, `fix` para correção, `docs`, `chore`, `refactor`, `test`) e descreva o motivo, não só o que foi tocado. Proteja a branch principal no GitHub exigindo PR e, quando houver testes automáticos, que eles passem antes do merge. E sincronize com frequência: traga as mudanças da principal para a sua branch com regularidade, para que os conflitos apareçam pequenos e cedo.
 
-**Exemplo prático:** O histórico deste próprio repositório segue o padrão: `feat: integra curso de Web Design como segundo curso`, `fix: esclarece numeração de aula/módulo na página da aula`, `content: aprofunda Módulo 7`. Basta ler as primeiras palavras de cada linha do `git log --oneline` para entender o que foi funcionalidade, o que foi correção e o que foi conteúdo, sem abrir um único arquivo. Uma sequência típica de trabalho é criar a branch (`git switch -c feat/checkout`), fazer commits pequenos, publicar (`git push -u origin feat/checkout`) e abrir o PR.
+**Exemplo prático:** O histórico deste próprio repositório segue o padrão: `feat: integra curso de Web Design como segundo curso`, `fix: esclarece numeração de aula/módulo na página da aula`, `content: aprofunda Módulo 7`. Basta ler as primeiras palavras de cada linha do `git log --oneline` para entender o que foi funcionalidade, o que foi correção e o que foi conteúdo, sem abrir um único arquivo. Uma sequência típica de trabalho, do primeiro commit ao PR:
+```bash
+git switch -c feat/checkout                  # branch curta, nomeada pelo assunto
+git add -p                                   # revisa cada trecho antes de entrar no commit
+git commit -m "feat: cria a sessão de checkout"
+git fetch origin && git rebase origin/main   # traz a principal: conflitos pequenos e cedo
+git push -u origin feat/checkout             # publica a branch e abre o PR no GitHub
+```
 
 **Contraexemplo:** Uma branch de funcionalidade que vive por seis semanas, acumula quarenta commits chamados "ajustes" e "fix de novo", e é integrada num PR com três mil linhas alteradas. Ninguém consegue revisar de verdade, os conflitos com a principal são enormes, e o histórico resultante não explica nada. O mesmo trabalho entregue em seis PRs pequenos e bem descritos teria sido revisado, testado e integrado com muito menos risco.
 
@@ -613,14 +633,15 @@ A validação roda no servidor, o resultado volta para o formulário e a página
 
 **Exemplo prático:**
 ```ts
-// paginação por cursor com supabase-js: ordem estável por "position"
+// paginação por cursor com supabase-js, aulas de UM módulo: dentro do módulo "position" é
+// único; no curso inteiro ele se repete a cada módulo, e um cursor só por ele pularia aulas
 const LIMITE = 20;
 
-export async function listarAulas(cursoId: string, depois?: number) {
+export async function listarAulas(moduloId: string, depois?: number) {
   let q = supabase
     .from('lessons')
     .select('id, title, position')
-    .eq('course_id', cursoId)
+    .eq('module_id', moduloId)
     .order('position')
     .limit(LIMITE + 1); // busca um a mais para saber se há próxima página
 
@@ -632,7 +653,7 @@ export async function listarAulas(cursoId: string, depois?: number) {
   return { itens, proximoCursor: temMais ? itens[itens.length - 1].position : null };
 }
 ```
-O cliente pede a próxima página enviando `proximoCursor` de volta. Buscar um item a mais evita uma consulta extra só para descobrir se existe continuação, e o resultado é estável mesmo que novas aulas sejam inseridas.
+O cliente pede a próxima página enviando `proximoCursor` de volta. Buscar um item a mais evita uma consulta extra só para descobrir se existe continuação, e o resultado é estável mesmo que novas aulas sejam inseridas. Repare na escolha do critério: o cursor precisa de uma ordem total e sem empates. No esquema do projeto, `position` se repete entre módulos, então, para paginar o curso inteiro, seria preciso um cursor composto (posição do módulo e posição da aula) ou uma coluna monotônica, como `created_at`, com o `id` como desempate.
 
 **Contraexemplo:** Uma API móvel que devolve `"preco"` como número e, na versão seguinte, passa a devolver `"preco"` como objeto com moeda e valor, sem avisar e sem versionar. Todos os aplicativos já instalados nos celulares começam a falhar, e como o usuário demora semanas para atualizar, a empresa precisa manter um remendo no servidor por meses. Uma mudança aditiva (um novo campo `precoDetalhado`) teria evitado o problema.
 
@@ -675,6 +696,15 @@ export async function POST(request: Request) {
   // ...processa o evento (ou enfileira)
   return new Response(null, { status: 200 });
 }
+```
+```sql
+create table eventos_processados (
+  id text primary key,                  -- identificador do evento no provedor
+  recebido_em timestamptz not null default now()
+);
+
+-- sem RLS a tabela ficaria exposta pela chave pública (aula 4.6); sem políticas, só o servidor acessa
+alter table eventos_processados enable row level security;
 ```
 Uma mensagem sem assinatura válida é rejeitada, e uma entrega repetida do mesmo evento esbarra na restrição de unicidade da tabela e é ignorada com segurança.
 
@@ -753,15 +783,15 @@ where c.slug = 'marketing'
 group by m.id, m.position, m.title
 order by m.position;
 
--- matrículas ativas por curso, só cursos com ao menos uma
+-- cursos com mais de um aluno ativo
 select c.title, count(*) as alunos
 from enrollments e
 join courses c on c.id = e.course_id
 where e.status = 'active'
 group by c.title
-having count(*) >= 1;
+having count(*) > 1;
 ```
-O primeiro usa `LEFT JOIN` para listar também módulos que ainda não têm aulas, que sumiriam com um `INNER JOIN`. O segundo usa `HAVING` para filtrar depois da agregação, algo que o `WHERE` não consegue fazer.
+O primeiro usa `LEFT JOIN` para listar também módulos que ainda não têm aulas, que sumiriam com um `INNER JOIN`. O segundo usa `HAVING` para filtrar depois da agregação (só dá para saber que um curso tem mais de um aluno depois de contar), algo que o `WHERE` não consegue fazer.
 
 **Contraexemplo:** Montar a consulta como `"select * from users where email = '" + email + "'"`. Se alguém digitar `' or '1'='1` no campo de e-mail, a condição passa a ser sempre verdadeira e a consulta devolve todos os usuários; com variações mais elaboradas, é possível ler outras tabelas ou apagar dados. É a injeção de SQL, uma das vulnerabilidades mais antigas e mais exploradas da web, e é totalmente evitável com parâmetros.
 
@@ -794,7 +824,7 @@ if (!aula) return notFound();    // sem erro e sem dado: a aula realmente não e
 ```
 A diferença entre as duas saídas é o que separa "o banco está fora do ar" de "essa URL não existe". Tratá-las igual faria a pessoa ver uma página de "não encontrado" durante uma instabilidade, e a equipe nunca saberia que houve falha.
 
-**Contraexemplo:** Uma consulta que só desestrutura o dado, no padrão `const { data: course } = await supabase...single()` seguido de `if (!course) return null`. É o padrão que a função `getCourseWithModules` do próprio projeto usa hoje: se o banco cair ou a chave estiver errada, o resultado vira "curso não encontrado" (um 404), e quem investigar vai procurar o curso que, na verdade, existe. É um bom exemplo de dívida pequena e real, e corrigi-la é checar o `error` antes de decidir.
+**Contraexemplo:** Uma consulta que só desestrutura o dado, no padrão `const { data: course } = await supabase...single()` seguido de `if (!course) return null`. Foi o padrão que a função `getCourseWithModules` do próprio projeto usou até uma correção posterior (o commit "não mascarar falha de banco como não encontrado"): se o banco caísse ou a chave estivesse errada, o resultado virava "curso não encontrado" (um 404), e quem investigasse procuraria o curso que, na verdade, existia. A correção foi trocar `single` por `maybeSingle`, que devolve `null` quando o registro não existe, e lançar o `error` antes de decidir. É um bom exemplo de dívida pequena e real, e o histórico do Git guarda o antes e o depois.
 
 **Erro comum:** Usar a chave de serviço em código que roda no navegador, ou prefixá-la com `NEXT_PUBLIC_` para "fazer funcionar". Variáveis com esse prefixo são embutidas no JavaScript enviado ao cliente, e a chave que ignora toda a segurança do banco fica legível por qualquer visitante, que pode então ler e apagar tudo. Chaves de serviço só vivem em variáveis de ambiente do servidor.
 
@@ -808,7 +838,7 @@ A diferença entre as duas saídas é o que separa "o banco está fora do ar" de
 
 **Objetivo:** Evoluir o esquema do banco por meio de migrations versionadas e popular dados iniciais com seeds idempotentes, de modo que qualquer ambiente possa ser reconstruído do zero e levado ao estado atual.
 
-**Conceito central:** O código da aplicação vive no Git, com histórico, revisão e possibilidade de voltar atrás. O esquema do banco merece o mesmo tratamento, e é isso que as migrations fazem: cada mudança estrutural (criar uma tabela, adicionar uma coluna, criar um índice) é um arquivo numerado, versionado junto com o código e aplicado em ordem. O banco guarda quais migrations já rodou, de forma que cada ambiente (seu computador, o de teste, o de produção) chega ao mesmo estado aplicando só as que faltam. O livro "Refactoring Databases", de Scott Ambler e Pramod Sadalage, e o artigo "Evolutionary Database Design", de Martin Fowler e Pramod Sadalage, defendem essa prática como a base para mudar um banco sem medo. Hoje, o Evolveacademy usa um único arquivo `supabase/schema.sql` com `create table if not exists`. Isso funciona para a primeira instalação, mas tem um limite claro: se você alterar uma coluna nesse arquivo, ele não faz nada em um banco que já tem a tabela, porque o `if not exists` pula a criação. Para evoluir, é preciso migrations, e o Supabase oferece a CLI para isso (`supabase migration new` cria o arquivo, `supabase db push` aplica). O seed é o outro lado: dados que precisam existir para o sistema funcionar, como os cursos e as aulas, e deve ser idempotente, ou seja, rodar duas vezes deixa o banco no mesmo estado de rodar uma.
+**Conceito central:** O código da aplicação vive no Git, com histórico, revisão e possibilidade de voltar atrás. O esquema do banco merece o mesmo tratamento, e é isso que as migrations fazem: cada mudança estrutural (criar uma tabela, adicionar uma coluna, criar um índice) é um arquivo numerado, versionado junto com o código e aplicado em ordem. O banco guarda quais migrations já rodou, de forma que cada ambiente (seu computador, o de teste, o de produção) chega ao mesmo estado aplicando só as que faltam. O livro "Refactoring Databases", de Scott Ambler e Pramod Sadalage, e o artigo "Evolutionary Database Design", de Martin Fowler e Pramod Sadalage, defendem essa prática como a base para mudar um banco sem medo. Quando este curso foi escrito, o Evolveacademy usava um único arquivo `supabase/schema.sql` com `create table if not exists`. Isso funciona para a primeira instalação, mas tem um limite claro: se você alterar uma coluna nesse arquivo, ele não faz nada em um banco que já tem a tabela, porque o `if not exists` pula a criação. Para evoluir, é preciso migrations, e o Supabase oferece a CLI para isso (`supabase migration new` cria o arquivo, `supabase db push` aplica). O seed é o outro lado: dados que precisam existir para o sistema funcionar, como os cursos e as aulas, e deve ser idempotente, ou seja, rodar duas vezes deixa o banco no mesmo estado de rodar uma.
 
 **Aprofundamento tático:** Mudanças perigosas devem ser feitas em passos pequenos que nunca deixam o sistema quebrado, padrão conhecido como expand and contract. Para renomear uma coluna sem derrubar a aplicação, em vez de renomear de uma vez: (1) adicione a coluna nova, aceitando nulos; (2) faça o código gravar nas duas; (3) copie os dados antigos para a nova (backfill); (4) mude o código para ler só da nova; (5) por fim, remova a antiga numa migration posterior. Cada passo é um deploy seguro e reversível. Nunca edite uma migration já aplicada em outro ambiente: crie uma nova que corrija. Para o seed, use `upsert` com uma coluna única como chave de conflito, como faz o `seedCourses.ts` do projeto (`onConflict: 'slug'`), e separe dados de referência (cursos, papéis) de dados fictícios de desenvolvimento, que nunca devem ir à produção.
 
@@ -838,7 +868,7 @@ A migration adiciona a coluna, preenche as linhas existentes e só então impõe
 
 **Objetivo:** Diagnosticar por que uma consulta está lenta usando o plano de execução, criar índices com critério e eliminar o padrão N+1 que multiplica idas ao banco.
 
-**Conceito central:** Sem ajuda, para achar as linhas de uma tabela que satisfazem um filtro, o banco precisa ler a tabela inteira, o chamado sequential scan. Com cem linhas isso é imperceptível; com dez milhões, é o que derruba o sistema. Um índice é uma estrutura auxiliar, por padrão uma árvore B-tree no Postgres, que permite localizar linhas rapidamente por uma coluna, como o índice remissivo de um livro. O custo é real: cada índice ocupa espaço e torna escritas mais lentas, porque precisa ser atualizado a cada inserção ou alteração. O Postgres cria índices sozinho para chaves primárias e restrições `unique` (por isso buscar aula por `slug`, que é único, já é rápido), mas há um detalhe que pega muita gente: ele não cria índice automaticamente nas colunas de chave estrangeira. No esquema do projeto, `lessons.course_id` e `lessons.module_id` não têm índice, o que significa que buscar as aulas de um curso faz varredura da tabela inteira e, conforme o catálogo cresce, isso piora. Para ver o que o banco faz, existe o `EXPLAIN ANALYZE`, que mostra o plano e o tempo reais: `Seq Scan` indica varredura completa, `Index Scan` indica uso de índice. O livro de referência gratuito sobre o assunto é "Use The Index, Luke", de Markus Winand.
+**Conceito central:** Sem ajuda, para achar as linhas de uma tabela que satisfazem um filtro, o banco precisa ler a tabela inteira, o chamado sequential scan. Com cem linhas isso é imperceptível; com dez milhões, é o que derruba o sistema. Um índice é uma estrutura auxiliar, por padrão uma árvore B-tree no Postgres, que permite localizar linhas rapidamente por uma coluna, como o índice remissivo de um livro. O custo é real: cada índice ocupa espaço e torna escritas mais lentas, porque precisa ser atualizado a cada inserção ou alteração. O Postgres cria índices sozinho para chaves primárias e restrições `unique` (por isso buscar aula por `slug`, que é único, já é rápido), mas há um detalhe que pega muita gente: ele não cria índice automaticamente nas colunas de chave estrangeira. No esquema do projeto, na época em que o curso foi escrito, `lessons.course_id` e `lessons.module_id` não tinham índice, o que significava que buscar as aulas de um curso fazia varredura da tabela inteira e, conforme o catálogo cresce, isso piora. Para ver o que o banco faz, existe o `EXPLAIN ANALYZE`, que mostra o plano e o tempo reais: `Seq Scan` indica varredura completa, `Index Scan` indica uso de índice. O livro de referência gratuito sobre o assunto é "Use The Index, Luke", de Markus Winand.
 
 **Aprofundamento tático:** O processo é sempre o mesmo: medir, mudar, medir de novo. Pegue a consulta lenta, rode-a com `EXPLAIN ANALYZE`, crie o índice candidato e compare. Em índices de várias colunas, a ordem importa: um índice em `(user_id, course_id)` serve consultas filtradas por `user_id` sozinho ou pelos dois, mas não ajuda uma consulta que filtra só por `course_id`. Aplicar uma função à coluna na consulta (`where lower(email) = 'x'`) impede o uso de um índice comum sobre `email`, e a solução é um índice sobre a própria expressão. O segundo grande vilão de desempenho está no código, não no banco: o padrão N+1. Ele acontece quando você faz uma consulta para listar N itens e depois uma consulta adicional para cada item, totalizando N+1 idas ao banco. Cada ida custa latência de rede, e cem itens viram cento e uma requisições. A correção é buscar tudo de uma vez, com um `JOIN`, uma relação aninhada ou um filtro `in`, e agrupar o resultado em memória.
 
@@ -942,7 +972,7 @@ export async function exigirDonoOuAdmin(donoId: string): Promise<Usuario> {
 ```
 Cada ponto de entrada chama `exigirDonoOuAdmin(matricula.user_id)` depois de carregar o recurso. A regra existe em um lugar só, e esquecer a chamada é a falha que a revisão de código procura.
 
-**Contraexemplo:** O próprio Evolveacademy, na fase de testes, deixa `/dashboard`, `/cursos-admin` e `/settings` abertos de propósito, e o README registra que a autenticação foi removida. É uma decisão consciente para a fase inicial, com conteúdo público, mas serve de ilustração do risco: no dia em que houver pagamento e dados de alunos, esse painel precisa de autenticação e de autorização por papel antes de qualquer outra funcionalidade, porque rotas administrativas abertas são o primeiro lugar que alguém tenta.
+**Contraexemplo:** O próprio Evolveacademy, na fase de testes, deixava `/dashboard`, `/cursos-admin` e `/settings` abertos de propósito, e o README registrava que a autenticação havia sido removida. Era uma decisão consciente para a fase inicial, com conteúdo público, mas serve de ilustração do risco: rotas administrativas abertas são o primeiro lugar que alguém tenta, e a auditoria do curso as apontou como bloqueio para qualquer publicação. A correção seguiu o que esta aula ensina: uma senha única e um cookie de sessão assinado, com a checagem repetida no layout, em cada página e na API (que passou a responder 401), e o painel fechado por padrão quando as variáveis de ambiente não estão configuradas.
 
 **Erro comum:** Proteger a interface e esquecer o servidor: o link do painel some do menu para quem não é administrador, mas a rota `/api/admin/usuarios` continua respondendo a qualquer pedido. Quem usa o DevTools ou o `curl` chama a API diretamente, sem passar por tela alguma. Toda regra de acesso precisa ser verificada onde o dado é entregue.
 
@@ -1076,6 +1106,9 @@ create table consentimentos (
   concedido_em timestamptz not null default now(),
   revogado_em timestamptz            -- nulo enquanto estiver ativo
 );
+
+-- dados pessoais no schema público: RLS ativo e sem políticas (só o servidor acessa)
+alter table consentimentos enable row level security;
 ```
 ```ts
 // exclusão de conta: remove o usuário e, por cascata, matrículas e consentimentos
@@ -1125,7 +1158,19 @@ export async function aplicarPagamentoAprovado(pedidoId: string) {
     );
 }
 ```
-O trecho ilustra a lógica e mostra a limitação que a aula pede para corrigir: as duas escritas não são atômicas, então uma falha entre elas deixa o pedido pago e a matrícula inativa. Na versão de produção, as duas operações entram numa única função SQL executada numa transação.
+```sql
+create table pedidos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id),
+  course_id uuid not null references courses(id),
+  valor_centavos int not null check (valor_centavos > 0),
+  status text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'refunded')),
+  criado_em timestamptz not null default now()
+);
+
+alter table pedidos enable row level security; -- sem políticas: só o servidor acessa
+```
+A tabela `pedidos` guarda o valor em centavos (inteiro) e restringe o status aos estados da máquina de estados. O trecho ilustra a lógica e mostra a limitação que a aula pede para corrigir: as duas escritas não são atômicas, então uma falha entre elas deixa o pedido pago e a matrícula inativa. Na versão de produção, as duas operações entram numa única função SQL executada numa transação.
 
 **Contraexemplo:** Liberar o curso quando a pessoa chega à URL de sucesso (`/obrigado?pedido=42`), e calcular o valor do pedido a partir de um campo `preco` enviado pelo navegador. Quem abrir essa URL diretamente recebe o produto sem pagar, e quem alterar o campo com o DevTools compra por um centavo. É a combinação de dois erros que aparece em muitos sistemas amadores de venda online.
 
@@ -1166,6 +1211,11 @@ begin
   returning total into v_total;
   return v_total <= p_max;
 end $$;
+
+-- tabela e função ficam no schema público: sem isto, a chave pública poderia ler a tabela e
+-- chamar a função pela API (aula 4.6). Só o servidor (service role) usa os dois.
+alter table rate_limits enable row level security;
+revoke execute on function consumir_limite(text, int, int) from public, anon, authenticated;
 ```
 ```ts
 const ip = request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'desconhecido';
@@ -1199,7 +1249,7 @@ A função usa o `INSERT ... ON CONFLICT` do Postgres, que é atômico, então d
 
 **Aprofundamento tático:** Escolha o nível pelo risco e pela natureza do comportamento. Regra de negócio pura (calcular progresso, decidir se uma matrícula dá acesso, interpretar um arquivo) pede teste de unidade, porque é barata de testar e muda com frequência. Código que depende de infraestrutura (uma consulta ao banco, um webhook que grava eventos) pede integração, porque o risco está na conexão entre as peças. A jornada que sustenta o negócio (visitante abre o curso, abre uma aula, navega para a próxima; o pagamento libera o acesso) pede E2E. Priorize pelo que machuca mais se quebrar: pagamento, autenticação e autorização merecem mais cobertura do que um texto de rodapé. Boa parte dos testes frágeis nasce de um defeito de origem: testar como o código faz algo (os detalhes internos) em vez de o que ele faz (o comportamento visível), o que obriga a reescrever o teste a cada refatoração.
 
-**Exemplo prático:** Classificando o que existe no Evolveacademy, que hoje não tem nenhum teste automatizado:
+**Exemplo prático:** Classificando o que existia no Evolveacademy quando este curso foi escrito, sem nenhum teste automatizado:
 ```
 unidade     -> parseMarkdown (seedCourses.ts): dado um texto, devolve módulos e aulas
 unidade     -> cálculo de aula anterior/próxima (getLessonNavigation)
@@ -1281,7 +1331,23 @@ Três testes de três linhas cobrem os casos de borda que mais costumam quebrar 
 
 **Aprofundamento tático:** Configure o `playwright.config.ts` com a opção `webServer`, que sobe a aplicação antes dos testes e a desliga depois, e rode contra um build de produção (`next build && next start`) sempre que possível, porque é o que o usuário realmente recebe. Mantenha os dados de teste isolados: um banco de teste ou dados criados e removidos pelo próprio teste, nunca a base de produção. Ative `trace: 'on-first-retry'` para que cada falha gere um arquivo de rastreamento navegável (o Trace Viewer mostra cada passo, a captura de tela e a rede), o que transforma "falhou no CI e não sei por quê" em um diagnóstico de minutos. Rode também em um viewport de celular, usando os dispositivos emulados, já que o produto é mobile-first. E trate teste instável como defeito: não o reexecute até passar, investigue a causa, que quase sempre é espera mal feita, dados compartilhados ou dependência de rede externa.
 
-**Exemplo prático:**
+**Exemplo prático:** A configuração mínima, com `baseURL` (sem ele, `page.goto('/...')` falha) e o servidor subindo sozinho antes dos testes:
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './e2e',
+  use: { baseURL: 'http://localhost:3000', trace: 'on-first-retry' },
+  webServer: {
+    command: 'npm run build && npm run start',
+    url: 'http://localhost:3000',
+    timeout: 180_000, // o build leva mais que o padrão de 60 s
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+E o teste:
 ```ts
 // e2e/aula.spec.ts
 import { test, expect } from '@playwright/test';
@@ -1351,7 +1417,7 @@ jobs:
 ```
 A cada PR, a esteira instala a partir do lockfile, confere os tipos, roda os testes que existirem e constrói o projeto. As versões das ações e do Node são exemplos e devem ser conferidas na documentação ao configurar.
 
-**Contraexemplo:** O próprio Evolveacademy ainda não tem CI nem testes, e há um sintoma útil: o script `npm run lint` do `package.json` chama `next lint`, e na versão do Next.js instalada (16) esse comando não existe mais, então o script falha com um erro enganoso sobre um "diretório inválido". Como nenhuma esteira o executa, ninguém percebeu. É exatamente o tipo de problema que uma CI mínima revela no primeiro PR, e a correção seria migrar para o ESLint diretamente (`eslint .`).
+**Contraexemplo:** Quando este curso foi escrito, o Evolveacademy não tinha CI nem testes, e havia um sintoma útil: o script `npm run lint` do `package.json` chamava `next lint`, e na versão do Next.js instalada (16) esse comando não existe mais, então o script falhava com um erro enganoso sobre um "diretório inválido". Como nenhuma esteira o executava, ninguém percebeu. É exatamente o tipo de problema que uma CI mínima revela no primeiro PR; a correção foi migrar para o ESLint diretamente (`eslint .`, com um `eslint.config.mjs`).
 
 **Erro comum:** Uma esteira que ninguém respeita: testes instáveis que falham de vez em quando e são reexecutados até passar, ou verificações que a equipe aprendeu a contornar com merge manual. Uma CI só vale pelo que bloqueia. Se o vermelho não impede o merge, ou se falha aleatoriamente, ela vira ruído e a confiança que deveria gerar desaparece.
 
@@ -1459,13 +1525,15 @@ export interface GatewayPagamento {
 
 export { gatewayAtual } from './gateway-atual'; // escolhe o adaptador (Stripe, Mercado Pago)
 ```
-```json
-// .eslintrc.json: impede importar de dentro de outro módulo
-{
-  "rules": {
-    "no-restricted-imports": ["error", { "patterns": ["@/lib/pagamentos/*"] }]
-  }
-}
+```js
+// eslint.config.mjs (ESLint 9, flat config): impede importar de dentro de outro módulo
+import { defineConfig } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+
+export default defineConfig([
+  ...nextVitals,
+  { rules: { 'no-restricted-imports': ['error', { patterns: ['@/lib/pagamentos/*'] }] } },
+]);
 ```
 O restante do sistema depende da interface `GatewayPagamento`, e a regra de lint falha se alguém tentar importar um arquivo interno, como `@/lib/pagamentos/stripe`, em vez da porta oficial. A fronteira deixa de ser uma intenção e passa a ser verificada.
 
@@ -1535,7 +1603,7 @@ A saída do modelo passa pelo mesmo esquema que qualquer dado externo, e um form
 
 **Aprofundamento tático:** Antes de adotar uma tecnologia nova, responda quatro perguntas por escrito. Resolve um problema que temos hoje, medido, ou apenas parece interessante? Qual o custo de sair dela se não der certo? A equipe consegue diagnosticá-la às três da manhã com o sistema fora do ar? E existe uma alternativa entediante que resolve ao menos 80% do problema? Se as respostas forem fracas, adie. Para o seu aprendizado, use uma proporção prática: a maior parte do tempo em fundamentos que atravessam ferramentas (protocolos, dados, segurança, arquitetura, testes), e uma fração menor explorando novidades, para saber o que existe sem se tornar refém de cada uma. Quem entende o que é um Server Component aprende o próximo framework em dias; quem decorou a sintaxe de um framework recomeça a cada troca.
 
-**Exemplo prático:** O próprio Evolveacademy mostra o custo de perseguir versões sem alinhamento. O `package.json` pede `next ^16`, mas o React instalado é o 18.3.1, o `eslint-config-next` está na versão 14 e o README descreve o projeto como Next.js 14. Cada peça foi atualizada num momento diferente, e o resultado é um script de lint quebrado (aula 6.4) e dúvida sobre quais recursos do React estão disponíveis (aula 3.4). Nenhuma dessas peças é "ruim"; o problema é a falta de um critério único de versões e de uma esteira que acuse o desalinhamento. Uma política simples resolveria: atualizar o conjunto em um PR dedicado, com os testes rodando, e registrar a decisão num ADR.
+**Exemplo prático:** O próprio Evolveacademy mostrou o custo de perseguir versões sem alinhamento. Quando este curso foi escrito, o `package.json` pedia `next ^16`, mas o React instalado era o 18.3.1, o `eslint-config-next` estava na versão 14 e o README descrevia o projeto como Next.js 14. Cada peça tinha sido atualizada num momento diferente, e o resultado foi um script de lint quebrado (aula 6.4) e dúvida sobre quais recursos do React estavam disponíveis (aula 3.4). A auditoria do curso corrigiu o ESLint e o README, e o desalinhamento do React segue registrado como pendência. Nenhuma dessas peças é "ruim"; o problema é a falta de um critério único de versões e de uma esteira que acuse o desalinhamento. Uma política simples resolveria: atualizar o conjunto em um PR dedicado, com os testes rodando, e registrar a decisão num ADR.
 
 **Contraexemplo:** Reescrever um sistema que funciona e dá lucro para migrá-lo ao framework do momento, sem um problema mensurável que justifique. Seis meses depois, o produto continua igual para o cliente, perdeu meses de evolução, ganhou bugs novos e a equipe aprendeu uma ferramenta que, em dois anos, será substituída por outra. A novidade só se paga quando resolve uma dor real; o resto é entretenimento caro.
 
@@ -1584,7 +1652,7 @@ Cada valor PERT segue `(O + 4M + P) / 6`. Por exemplo, para o checkout: `(3 + 4�
 
 **Conceito central:** Conhecimento que não vira projeto no ar é frágil: some em poucas semanas e não prova nada a ninguém. Um projeto completo, publicado e usado por pelo menos uma pessoa real demonstra, de forma que nenhum certificado demonstra, que você percorre o caminho inteiro: do problema ao código, do código ao deploy, do deploy ao uso. Para que isso aconteça em 90 dias, a estrutura mais confiável é a mesma dos outros cursos da plataforma, conhecida como "crawl, walk, run" (engatinhar, andar, correr), em três fases de 30 dias. Nos dias 1 a 30 está a fundação: um problema real e pequeno, uma especificação de uma página, o modelo de dados, o repositório com a esteira de CI e um "olá, mundo" publicado, de modo que o caminho até produção exista desde o começo. Nos dias 31 a 60 vem o núcleo: a funcionalidade central de ponta a ponta, com validação, autorização e testes nas regras críticas. Nos dias 61 a 90 vem a produção: a integração que torna o produto real (pagamento ou outra), as defesas de segurança e observabilidade, a documentação e o teste com uma pessoa de verdade. A ideia que sustenta o plano vem do método Shape Up, da Basecamp: fixar o tempo disponível (o "apetite") e variar o escopo, em vez do contrário. Se o tempo é 90 dias, o escopo se ajusta para caber, em vez de o prazo se arrastar.
 
-**Aprofundamento tático:** Dias 1 a 30: escolha um problema pequeno e real, de alguém que você conhece (módulo 1.1: quem usa, qual a ação principal). Escreva a especificação em uma página e modele os dados com restrições no banco (módulo 4); crie o repositório com `.gitignore`, `.env.example` e validação de variáveis (aula 5.4), configure a CI com `npm ci`, tipos e build (aula 6.4) e publique uma primeira versão na Vercel com deploy de preview. Dias 31 a 60: implemente a funcionalidade central de ponta a ponta (módulos 2, 3 e 4), com validação de entrada via Zod (aula 3.3), autenticação e autorização por objeto (aula 5.1), testes de unidade para as regras de negócio (aula 6.2) e um teste E2E da jornada principal (aula 6.3). Dias 61 a 90: adicione a integração que faz o produto valer (um checkout com webhook assinado e idempotente, aulas 3.6 e 5.6, ou outra integração real), limite de requisições nos pontos sensíveis (aula 5.7), inventário de dados pessoais (aula 5.5), logs estruturados e dois alertas (aula 6.5), uma medição de desempenho (aula 6.6), um ADR para cada decisão grande (aula 7.1) e um estudo de caso escrito. Termine colocando o produto na mão de uma pessoa real e observando-a usá-lo.
+**Aprofundamento tático:** Dias 1 a 30: escolha um problema pequeno e real, de alguém que você conhece (aula 1.1: quem usa, qual a ação principal). Escreva a especificação em uma página e modele os dados com restrições no banco (módulo 4); crie o repositório com `.gitignore`, `.env.example` e validação de variáveis (aula 5.4), configure a CI com `npm ci`, tipos e build (aula 6.4) e publique uma primeira versão na Vercel com deploy de preview. Dias 31 a 60: implemente a funcionalidade central de ponta a ponta (módulos 2, 3 e 4), com validação de entrada via Zod (aula 3.3), autenticação e autorização por objeto (aula 5.1), testes de unidade para as regras de negócio (aula 6.2) e um teste E2E da jornada principal (aula 6.3). Dias 61 a 90: adicione a integração que faz o produto valer (um checkout com webhook assinado e idempotente, aulas 3.6 e 5.6, ou outra integração real), limite de requisições nos pontos sensíveis (aula 5.7), inventário de dados pessoais (aula 5.5), logs estruturados e dois alertas (aula 6.5), uma medição de desempenho (aula 6.6), um ADR para cada decisão grande (aula 7.1) e um estudo de caso escrito. Termine colocando o produto na mão de uma pessoa real e observando-a usá-lo.
 
 **Exemplo prático:** Considere um projeto hipotético: um sistema de agendamento para um pequeno consultório. Na fase 1, o diagnóstico mostra que a dor é o cancelamento de última hora, e a ação principal é a pessoa confirmar ou cancelar pelo celular; o esquema tem `pacientes`, `profissionais` e `consultas` com `unique (profissional_id, inicio)` para impedir marcação dupla. Na fase 2, a marcação é feita de ponta a ponta, com autorização para que cada paciente veja só as próprias consultas e um teste E2E do fluxo de confirmação. Na fase 3, o lembrete por mensagem tem limite de envio e log de auditoria, a política de dados é documentada, e a recepcionista usa o sistema por uma semana, quando aparecem três problemas que nenhum teste previu. O produto é pequeno, mas completo, está no ar e tem um usuário real.
 
