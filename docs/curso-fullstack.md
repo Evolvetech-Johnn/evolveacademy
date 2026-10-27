@@ -694,11 +694,224 @@ Uma mensagem sem assinatura válida é rejeitada, e uma entrega repetida do mesm
 # Módulo 4 — Banco de dados
 
 ## 4.1 Modelagem relacional
+
+**Objetivo:** Modelar dados em tabelas relacionadas, com chaves e restrições que garantam a integridade no próprio banco, em vez de depender de que todo o código se comporte bem.
+
+**Conceito central:** O modelo relacional foi proposto por Edgar Codd em 1970, no artigo "A Relational Model of Data for Large Shared Data Banks", e continua sendo a base dos bancos mais usados do mundo. A ideia é guardar os dados em tabelas (relações), onde cada linha é um fato e cada coluna é um atributo com tipo definido. Duas peças dão estrutura a tudo. A chave primária identifica cada linha de forma única (no Evolveacademy, um `uuid` gerado pelo banco). A chave estrangeira aponta para a chave primária de outra tabela e cria o vínculo: `modules.course_id` referencia `courses.id`, o que diz ao banco que todo módulo pertence a um curso que existe. Os vínculos têm três formatos. Um para muitos (um curso tem muitos módulos) é o mais comum, e a chave estrangeira fica no lado "muitos". Muitos para muitos (um aluno faz vários cursos, um curso tem vários alunos) exige uma tabela intermediária; `enrollments` cumpre esse papel e ainda carrega atributos próprios do vínculo, como `status` e `enrolled_at`. Um para um é raro e geralmente indica que duas tabelas poderiam ser uma só. A segunda grande ideia é a normalização: cada fato deve ser guardado uma única vez. A formulação mais citada para o terceiro nível é que cada coluna deve depender "da chave, de toda a chave e de nada além da chave", e o benefício prático é que corrigir um dado exige alterar um único lugar.
+
+**Aprofundamento tático:** Modele em três passos. Primeiro, liste os substantivos do negócio (curso, módulo, aula, aluno, matrícula); cada um tende a virar uma tabela. Segundo, para cada par, pergunte a cardinalidade: um aluno tem quantas matrículas? uma matrícula pertence a quantos cursos? Terceiro, escreva as regras que o banco deve impor: o que é obrigatório (`not null`), o que não pode repetir (`unique`, como `unique (user_id, course_id)` para impedir matrícula duplicada), que valores são válidos (`check (status in ('active', 'cancelled'))`) e o que acontece com os filhos quando o pai é apagado (`on delete cascade`). Restrições no banco funcionam como a última linha de defesa: o código pode ter um bug, a restrição não tem. Desnormalizar (repetir um dado de propósito para ganhar velocidade) é uma decisão legítima, mas deve vir depois de medir um problema real, nunca por hábito.
+
+**Exemplo prático:** O esquema real deste projeto, resumido:
+```sql
+create table courses (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null
+);
+
+create table modules (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references courses(id) on delete cascade,
+  position int not null,
+  title text not null
+);
+
+create table enrollments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  status text not null default 'active' check (status in ('active', 'cancelled')),
+  unique (user_id, course_id)
+);
+```
+O banco sozinho impede um módulo sem curso, uma matrícula duplicada e um status inventado, independentemente de qual parte do código tente gravar.
+
+**Contraexemplo:** Uma única tabela `aulas` em que cada linha repete o título e a descrição do curso, e uma coluna `tags` com valores separados por vírgula (`"html,css,layout"`). Renomear o curso exige atualizar centenas de linhas, e uma linha esquecida deixa o sistema com dois nomes para o mesmo curso. Buscar todas as aulas com a tag "css" exige varrer texto, e não há como garantir que as tags sigam um padrão. Uma tabela de tags e uma tabela de ligação resolveriam os dois problemas.
+
+**Erro comum:** Criar tabelas sem restrições, "porque o código valida". O código muda, é reescrito, ganha uma segunda porta de entrada (um script de importação, um painel administrativo) e, em algum momento, grava um dado inválido. Dados inconsistentes no banco são os erros mais caros, porque são descobertos meses depois, quando já alimentaram relatórios e decisões.
+
+**Exercício de fixação:** Modele o banco de uma livraria online com livros, autores, clientes e pedidos. Identifique as cardinalidades (um livro pode ter vários autores? um pedido tem vários livros?), crie as tabelas intermediárias necessárias e escreva pelo menos uma restrição `unique`, uma `check` e uma `on delete` justificada. Desenhe o diagrama antes de escrever o SQL.
+
+**Para ir além:** Leia o artigo original de Edgar Codd (1970), o livro "Database Design for Mere Mortals", de Michael Hernandez, e a documentação do PostgreSQL sobre restrições (constraints).
+
+---
+
 ## 4.2 SQL essencial
+
+**Objetivo:** Escrever as consultas SQL que cobrem a maior parte do trabalho real (filtrar, juntar, agrupar e alterar dados) e evitar as armadilhas de `NULL`, de alterações sem filtro e de injeção.
+
+**Conceito central:** SQL é uma linguagem declarativa: você descreve o resultado que quer e o banco decide como obtê-lo. Isso é diferente de tudo que você escreveu em JavaScript, onde você descreve os passos. O núcleo cabe numa mão. `SELECT` escolhe colunas, `FROM` diz a tabela, `WHERE` filtra linhas, `ORDER BY` ordena e `LIMIT` restringe a quantidade. `JOIN` combina tabelas pelas chaves estrangeiras: o `INNER JOIN` devolve só as linhas com correspondência nos dois lados, e o `LEFT JOIN` mantém todas as linhas da esquerda, mesmo sem correspondente. `GROUP BY` agrupa linhas e funções de agregação (`count`, `sum`, `avg`) resumem cada grupo. `INSERT`, `UPDATE` e `DELETE` alteram dados. Um conceito que surpreende quem vem de programação é o `NULL`: ele representa "valor desconhecido", e por isso `coluna = NULL` nunca é verdadeiro (nem `coluna <> NULL`); a comparação correta é `IS NULL`. Por fim, as transações (`BEGIN` ... `COMMIT`) agrupam várias operações em uma só unidade que acontece por inteiro ou não acontece, a propriedade de atomicidade que compõe o conhecido ACID e que protege operações como "criar pedido e baixar estoque".
+
+**Aprofundamento tático:** Escreva consultas em camadas: comece pelo `FROM` e pelos `JOIN` que trazem os dados, adicione o `WHERE`, só depois o `GROUP BY`. Selecione apenas as colunas de que precisa, em vez de `select *`, principalmente em tabelas com colunas grandes (no nosso projeto, os campos de texto das aulas). Antes de rodar qualquer `UPDATE` ou `DELETE` em dados reais, escreva primeiro um `SELECT` com o mesmo `WHERE` e confira quantas linhas voltam; esquecer o `WHERE` altera a tabela inteira. E nunca monte SQL concatenando texto vindo do usuário: use consultas parametrizadas, em que o valor viaja separado da instrução e o banco nunca o interpreta como código. A biblioteca `supabase-js`, que o projeto usa, já monta consultas parametrizadas por baixo; o risco reaparece quando alguém escreve SQL à mão.
+
+**Exemplo prático:**
+```sql
+-- quantas aulas cada módulo do curso de marketing tem
+select m.position, m.title, count(l.id) as total_aulas
+from modules m
+join courses c on c.id = m.course_id
+left join lessons l on l.module_id = m.id
+where c.slug = 'marketing'
+group by m.id, m.position, m.title
+order by m.position;
+
+-- matrículas ativas por curso, só cursos com ao menos uma
+select c.title, count(*) as alunos
+from enrollments e
+join courses c on c.id = e.course_id
+where e.status = 'active'
+group by c.title
+having count(*) >= 1;
+```
+O primeiro usa `LEFT JOIN` para listar também módulos que ainda não têm aulas, que sumiriam com um `INNER JOIN`. O segundo usa `HAVING` para filtrar depois da agregação, algo que o `WHERE` não consegue fazer.
+
+**Contraexemplo:** Montar a consulta como `"select * from users where email = '" + email + "'"`. Se alguém digitar `' or '1'='1` no campo de e-mail, a condição passa a ser sempre verdadeira e a consulta devolve todos os usuários; com variações mais elaboradas, é possível ler outras tabelas ou apagar dados. É a injeção de SQL, uma das vulnerabilidades mais antigas e mais exploradas da web, e é totalmente evitável com parâmetros.
+
+**Erro comum:** Filtrar `NULL` com igualdade (`where deleted_at = null`), que nunca devolve linha alguma e faz parecer que não há dados. O correto é `where deleted_at is null`. O mesmo vale para contagens: `count(coluna)` ignora os `NULL`, enquanto `count(*)` conta todas as linhas, e confundir os dois produz números que parecem plausíveis e estão errados.
+
+**Exercício de fixação:** No esquema do projeto, escreva três consultas: (1) as cinco aulas de menor `position` de um curso, (2) quantas aulas cada curso tem, incluindo cursos sem nenhuma, (3) os alunos com mais de uma matrícula ativa. Para cada uma, escreva antes, em português, o resultado que você espera, e compare com o que o banco devolve.
+
+**Para ir além:** Leia o tutorial de SQL da documentação do PostgreSQL, o livro "SQL Antipatterns", de Bill Karwin, e pesquise o conceito de "lógica de três valores" para entender o comportamento do `NULL` a fundo.
+
+---
+
 ## 4.3 Postgres e Supabase
+
+**Objetivo:** Entender o que o Supabase oferece sobre o PostgreSQL, usar o cliente `supabase-js` corretamente (incluindo o tratamento de erro) e distinguir a chave pública da chave de serviço.
+
+**Conceito central:** O PostgreSQL é um banco relacional de código aberto, com décadas de desenvolvimento, conhecido pela robustez, pela aderência ao padrão SQL e pelas extensões. O Supabase é uma plataforma que entrega um Postgres gerenciado e, em volta dele, serviços prontos: uma API REST gerada automaticamente a partir das tabelas, autenticação, armazenamento de arquivos e comunicação em tempo real. O ponto mais importante para decidir se vale a pena é que, por baixo, é Postgres de verdade: o SQL que você escreve, as extensões (este projeto usa a `pgcrypto`, para gerar UUIDs) e os dados são portáveis, e você pode migrar para outro Postgres se precisar. O que é específico da plataforma são as peças de integração, como a autenticação e as políticas de segurança por linha, que veremos na aula 4.6. O acesso se faz por chaves. A chave anônima (anon) é pensada para ir ao navegador e está sujeita às regras de segurança por linha; a chave de serviço (service role) ignora essas regras, tem poder total sobre o banco e jamais pode sair do servidor. É exatamente por isso que o arquivo `lib/supabase.ts` do projeto avisa que não deve ser importado em Client Components, e que as tabelas do esquema ativam o RLS sem criar políticas: com isso, a chave pública não consegue ler nada, e todo acesso passa pelo servidor.
+
+**Aprofundamento tático:** O `supabase-js` oferece um construtor de consultas encadeadas que se traduz em SQL parametrizado: `.from('lessons').select('id, title').eq('course_id', id).order('position')`. Para trazer dados relacionados em uma única ida ao banco, o select aceita relações aninhadas, como `select('*, modules(*)')`, aproveitando as chaves estrangeiras. Entre os finais de consulta, `.single()` espera exatamente uma linha e devolve erro se houver zero ou mais de uma, enquanto `.maybeSingle()` aceita zero ou uma, e a escolha entre os dois deve refletir se a ausência é um erro ou um caso normal. A regra mais importante, porém, é esta: o `supabase-js` não lança exceção quando a consulta falha; ele devolve um objeto `{ data, error }`. Ignorar `error` é o jeito mais comum de transformar uma falha de infraestrutura em um comportamento enganoso.
+
+**Exemplo prático:**
+```ts
+const { data: aula, error } = await supabase
+  .from('lessons')
+  .select('id, title, slug')
+  .eq('slug', slug)
+  .maybeSingle();
+
+if (error) throw error;          // falha de banco: erro inesperado, vira 500 e entra no log
+if (!aula) return notFound();    // sem erro e sem dado: a aula realmente não existe
+```
+A diferença entre as duas saídas é o que separa "o banco está fora do ar" de "essa URL não existe". Tratá-las igual faria a pessoa ver uma página de "não encontrado" durante uma instabilidade, e a equipe nunca saberia que houve falha.
+
+**Contraexemplo:** Uma consulta que só desestrutura o dado, no padrão `const { data: course } = await supabase...single()` seguido de `if (!course) return null`. É o padrão que a função `getCourseWithModules` do próprio projeto usa hoje: se o banco cair ou a chave estiver errada, o resultado vira "curso não encontrado" (um 404), e quem investigar vai procurar o curso que, na verdade, existe. É um bom exemplo de dívida pequena e real, e corrigi-la é checar o `error` antes de decidir.
+
+**Erro comum:** Usar a chave de serviço em código que roda no navegador, ou prefixá-la com `NEXT_PUBLIC_` para "fazer funcionar". Variáveis com esse prefixo são embutidas no JavaScript enviado ao cliente, e a chave que ignora toda a segurança do banco fica legível por qualquer visitante, que pode então ler e apagar tudo. Chaves de serviço só vivem em variáveis de ambiente do servidor.
+
+**Exercício de fixação:** Crie um projeto gratuito no Supabase, rode o `schema.sql` do repositório e escreva uma função de servidor que busca uma aula pelo slug, tratando separadamente `error` e ausência de dado. Depois derrube de propósito a conexão (use uma URL errada) e confirme que a função lança um erro em vez de devolver "não encontrado".
+
+**Para ir além:** Leia a documentação do Supabase sobre o cliente JavaScript, chaves de API e a visão geral da arquitetura, e a documentação do PostgreSQL para ver o que a plataforma herda dele.
+
+---
+
 ## 4.4 Migrations e seed
+
+**Objetivo:** Evoluir o esquema do banco por meio de migrations versionadas e popular dados iniciais com seeds idempotentes, de modo que qualquer ambiente possa ser reconstruído do zero e levado ao estado atual.
+
+**Conceito central:** O código da aplicação vive no Git, com histórico, revisão e possibilidade de voltar atrás. O esquema do banco merece o mesmo tratamento, e é isso que as migrations fazem: cada mudança estrutural (criar uma tabela, adicionar uma coluna, criar um índice) é um arquivo numerado, versionado junto com o código e aplicado em ordem. O banco guarda quais migrations já rodou, de forma que cada ambiente (seu computador, o de teste, o de produção) chega ao mesmo estado aplicando só as que faltam. O livro "Refactoring Databases", de Scott Ambler e Pramod Sadalage, e o artigo "Evolutionary Database Design", de Martin Fowler e Pramod Sadalage, defendem essa prática como a base para mudar um banco sem medo. Hoje, o Evolveacademy usa um único arquivo `supabase/schema.sql` com `create table if not exists`. Isso funciona para a primeira instalação, mas tem um limite claro: se você alterar uma coluna nesse arquivo, ele não faz nada em um banco que já tem a tabela, porque o `if not exists` pula a criação. Para evoluir, é preciso migrations, e o Supabase oferece a CLI para isso (`supabase migration new` cria o arquivo, `supabase db push` aplica). O seed é o outro lado: dados que precisam existir para o sistema funcionar, como os cursos e as aulas, e deve ser idempotente, ou seja, rodar duas vezes deixa o banco no mesmo estado de rodar uma.
+
+**Aprofundamento tático:** Mudanças perigosas devem ser feitas em passos pequenos que nunca deixam o sistema quebrado, padrão conhecido como expand and contract. Para renomear uma coluna sem derrubar a aplicação, em vez de renomear de uma vez: (1) adicione a coluna nova, aceitando nulos; (2) faça o código gravar nas duas; (3) copie os dados antigos para a nova (backfill); (4) mude o código para ler só da nova; (5) por fim, remova a antiga numa migration posterior. Cada passo é um deploy seguro e reversível. Nunca edite uma migration já aplicada em outro ambiente: crie uma nova que corrija. Para o seed, use `upsert` com uma coluna única como chave de conflito, como faz o `seedCourses.ts` do projeto (`onConflict: 'slug'`), e separe dados de referência (cursos, papéis) de dados fictícios de desenvolvimento, que nunca devem ir à produção.
+
+**Exemplo prático:**
+```sql
+-- supabase/migrations/20261101120000_add_lesson_duration.sql
+alter table lessons add column duration_minutes int;
+
+update lessons set duration_minutes = 10 where duration_minutes is null;
+
+alter table lessons alter column duration_minutes set not null;
+alter table lessons add constraint lessons_duration_positive check (duration_minutes > 0);
+```
+A migration adiciona a coluna, preenche as linhas existentes e só então impõe `not null` e a regra de valor positivo. Se a ordem fosse inversa, o `not null` falharia por causa das linhas antigas. Em uma tabela grande, o preenchimento também deveria ser feito em lotes, para não bloquear o uso.
+
+**Contraexemplo:** Alterar a tabela direto no painel do banco de produção, "só dessa vez", para resolver uma urgência. A mudança não fica registrada em nenhum arquivo, o ambiente de desenvolvimento passa a ter um esquema diferente do de produção, e a próxima pessoa que subir o projeto do zero recebe um banco sem a coluna que o código espera. Esse descompasso, conhecido como drift de esquema, costuma ser descoberto no pior momento, durante um deploy.
+
+**Erro comum:** Escrever um seed que apenas insere, sem conflito tratado. Na primeira execução funciona; na segunda, duplica todos os registros ou falha por violação de unicidade, e quem precisar repopular um ambiente fica com dados duplicados. Um seed deve ser seguro para rodar quantas vezes for preciso.
+
+**Exercício de fixação:** Instale a CLI do Supabase, inicialize um projeto local e escreva duas migrations: uma que cria uma tabela `avaliacoes` ligada a `lessons`, e outra que adiciona uma coluna `nota` com `check (nota between 1 and 5)`. Aplique-as, escreva um seed com `upsert` que insira três avaliações, rode-o duas vezes e confirme que o número de linhas não muda.
+
+**Para ir além:** Leia o artigo "Evolutionary Database Design", de Martin Fowler e Pramod Sadalage, e a documentação do Supabase sobre migrations e gestão de múltiplos ambientes. Compare também com a abordagem de ferramentas como Prisma Migrate e Drizzle Kit.
+
+---
+
 ## 4.5 Índices, N+1 e performance de consulta
+
+**Objetivo:** Diagnosticar por que uma consulta está lenta usando o plano de execução, criar índices com critério e eliminar o padrão N+1 que multiplica idas ao banco.
+
+**Conceito central:** Sem ajuda, para achar as linhas de uma tabela que satisfazem um filtro, o banco precisa ler a tabela inteira, o chamado sequential scan. Com cem linhas isso é imperceptível; com dez milhões, é o que derruba o sistema. Um índice é uma estrutura auxiliar, por padrão uma árvore B-tree no Postgres, que permite localizar linhas rapidamente por uma coluna, como o índice remissivo de um livro. O custo é real: cada índice ocupa espaço e torna escritas mais lentas, porque precisa ser atualizado a cada inserção ou alteração. O Postgres cria índices sozinho para chaves primárias e restrições `unique` (por isso buscar aula por `slug`, que é único, já é rápido), mas há um detalhe que pega muita gente: ele não cria índice automaticamente nas colunas de chave estrangeira. No esquema do projeto, `lessons.course_id` e `lessons.module_id` não têm índice, o que significa que buscar as aulas de um curso faz varredura da tabela inteira e, conforme o catálogo cresce, isso piora. Para ver o que o banco faz, existe o `EXPLAIN ANALYZE`, que mostra o plano e o tempo reais: `Seq Scan` indica varredura completa, `Index Scan` indica uso de índice. O livro de referência gratuito sobre o assunto é "Use The Index, Luke", de Markus Winand.
+
+**Aprofundamento tático:** O processo é sempre o mesmo: medir, mudar, medir de novo. Pegue a consulta lenta, rode-a com `EXPLAIN ANALYZE`, crie o índice candidato e compare. Em índices de várias colunas, a ordem importa: um índice em `(user_id, course_id)` serve consultas filtradas por `user_id` sozinho ou pelos dois, mas não ajuda uma consulta que filtra só por `course_id`. Aplicar uma função à coluna na consulta (`where lower(email) = 'x'`) impede o uso de um índice comum sobre `email`, e a solução é um índice sobre a própria expressão. O segundo grande vilão de desempenho está no código, não no banco: o padrão N+1. Ele acontece quando você faz uma consulta para listar N itens e depois uma consulta adicional para cada item, totalizando N+1 idas ao banco. Cada ida custa latência de rede, e cem itens viram cento e uma requisições. A correção é buscar tudo de uma vez, com um `JOIN`, uma relação aninhada ou um filtro `in`, e agrupar o resultado em memória.
+
+**Exemplo prático:**
+```sql
+-- diagnóstico
+explain analyze select id, title from lessons where course_id = '...';
+-- antes: Seq Scan on lessons ...
+
+create index lessons_course_id_idx on lessons (course_id);
+create index lessons_module_id_idx on lessons (module_id);
+-- depois: Index Scan using lessons_course_id_idx ...
+```
+```ts
+// N+1: uma consulta por módulo
+for (const m of modulos) {
+  m.aulas = (await supabase.from('lessons').select('*').eq('module_id', m.id)).data;
+}
+
+// sem N+1: uma consulta para todas, agrupadas em memória (como getCourseWithModules faz)
+const { data: aulas } = await supabase.from('lessons').select('*').eq('course_id', cursoId);
+for (const m of modulos) {
+  m.aulas = (aulas ?? []).filter((a) => a.module_id === m.id);
+}
+```
+A função `getCourseWithModules`, que alimenta a página do curso, já evita o N+1: faz três consultas fixas (curso, módulos e todas as aulas) e monta a estrutura em memória, independente de quantos módulos existam.
+
+**Contraexemplo:** Criar um índice em cada coluna de cada tabela "por precaução". Cada escrita passa a atualizar uma dezena de estruturas, o armazenamento cresce, e a maior parte desses índices nunca é usada por nenhuma consulta real. Índices devem nascer de uma consulta lenta medida, não de ansiedade.
+
+**Erro comum:** Otimizar sem medir. É comum reescrever uma consulta ou adicionar um índice por intuição e nunca conferir se o plano mudou: às vezes o índice nem é usado, porque a tabela é pequena e o banco corretamente prefere a varredura. Donald Knuth escreveu que a otimização prematura é a raiz de muito mal em programação, e a defesa é o `EXPLAIN` antes de qualquer mudança.
+
+**Exercício de fixação:** Em uma tabela com 100 mil linhas geradas por `generate_series`, escolha uma consulta filtrada por uma coluna sem índice e registre o tempo do `EXPLAIN ANALYZE`. Crie o índice, repita a medição e compare. Depois escreva um trecho de código com N+1 sobre essa tabela e reescreva-o com uma única consulta, medindo o número de idas ao banco em cada versão.
+
+**Para ir além:** Leia "Use The Index, Luke" (use-the-index-luke.com), a documentação do PostgreSQL sobre índices e sobre `EXPLAIN`, e pesquise "índice parcial" e "índice de cobertura" para os recursos além do básico.
+
+---
+
 ## 4.6 Row Level Security e multi-tenant *(aula avançada)*
+
+**Objetivo:** Usar o Row Level Security do Postgres para impor, dentro do banco, quais linhas cada pessoa pode ver e alterar, e escolher uma estratégia de multi-tenant adequada ao produto.
+
+**Conceito central:** Até aqui, a segurança do projeto está inteira no servidor: o código decide quem pode ver o quê, e o banco confia nele porque o acesso usa a chave de serviço. O Row Level Security (RLS) acrescenta uma segunda camada, dentro do próprio banco: você ativa o RLS numa tabela (`alter table enrollments enable row level security`) e passa a escrever políticas, regras que o Postgres avalia linha a linha em toda consulta. Quando o RLS está ativo e não há nenhuma política, o padrão é negar tudo, que é exatamente o que o `schema.sql` do projeto faz de propósito. Uma política tem duas cláusulas centrais: `using` define quais linhas existentes a pessoa enxerga ou pode alterar, e `with check` valida as linhas que ela tenta inserir ou modificar. No Supabase, a função `auth.uid()` devolve o identificador de quem está autenticado, extraído do token da requisição, o que permite escrever regras do tipo "só vejo as minhas matrículas". As funções do banco para quem acessa são `anon` (visitante), `authenticated` (logado) e `service_role`, esta última com a capacidade de ignorar todas as políticas. Esse último ponto tem uma consequência importante e honesta: como o Evolveacademy acessa tudo com a service role no servidor, o RLS hoje não protege nada além de bloquear a chave pública; a autorização real vive no código, assunto da aula 5.1.
+
+**Aprofundamento tático:** O RLS brilha quando o navegador fala direto com o banco, usando a chave pública e o token do usuário, sem um servidor no meio. Nesse desenho, as políticas são a única barreira, e precisam ser tratadas com o rigor de código de segurança: cada tabela exposta tem o RLS ativo e cada operação (`select`, `insert`, `update`, `delete`) tem uma política explícita. Em produtos para várias empresas ou organizações, o multi-tenant pode ser feito de três formas: um banco por cliente (isolamento máximo, custo e operação altos), um esquema por cliente (meio-termo) ou tabelas compartilhadas com uma coluna `tenant_id` filtrada por política (mais barato e simples de operar, com o isolamento garantido pelas regras). A terceira é a mais comum em produtos SaaS e depende de índices na coluna de tenant. Por desempenho, a documentação do Supabase recomenda escrever `(select auth.uid())` em vez de `auth.uid()` direto na política, o que faz o Postgres calcular o valor uma vez por consulta, e não uma vez por linha.
+
+**Exemplo prático:**
+```sql
+alter table enrollments enable row level security;
+
+create policy "aluno lê as próprias matrículas"
+on enrollments for select
+to authenticated
+using (user_id = (select auth.uid()));
+
+create policy "aluno só cria matrícula para si"
+on enrollments for insert
+to authenticated
+with check (user_id = (select auth.uid()));
+```
+Com essas duas políticas, um aluno autenticado só enxerga as próprias matrículas e não consegue inserir uma em nome de outra pessoa, mesmo que envie um `user_id` diferente. Para o RLS funcionar assim, o `user_id` precisa corresponder ao usuário do sistema de autenticação, o que exigiria ligar a tabela `users` ao Supabase Auth.
+
+**Contraexemplo:** Tabelas do esquema público do Supabase sem RLS ativo. A API REST gerada automaticamente expõe essas tabelas, e a chave pública, que fica à vista no código do navegador, passa a bastar para ler, e até alterar, todos os dados. Esse é um dos incidentes mais comuns com a plataforma, e a causa não é um ataque sofisticado, é um `enable row level security` esquecido.
+
+**Erro comum:** Escrever políticas permissivas demais para "fazer funcionar", como `using (true)`, ou esquecer o `with check` numa política de escrita. Sem o `with check`, a pessoa pode inserir ou atualizar linhas que ela própria não poderia ver, incluindo ligá-las a outro usuário ou a outro tenant. Teste cada política com um usuário comum, não com o administrador, porque o administrador sempre passa.
+
+**Exercício de fixação:** Em um projeto Supabase de teste, crie uma tabela `notas` com `user_id`, ative o RLS, escreva as quatro políticas (`select`, `insert`, `update`, `delete`) restritas ao dono e teste com dois usuários diferentes. Tente, com o segundo, ler e alterar as notas do primeiro, e depois inserir uma nota com o `user_id` do primeiro. Registre quais tentativas falharam e por quê.
+
+**Para ir além:** Leia a documentação do Supabase sobre Row Level Security e a do PostgreSQL sobre `CREATE POLICY`, e pesquise as estratégias de multi-tenancy em bancos relacionais para comparar o custo e o isolamento de cada uma.
+
+---
+
 
 # Módulo 5 — Autenticação, segurança e pagamentos
 
