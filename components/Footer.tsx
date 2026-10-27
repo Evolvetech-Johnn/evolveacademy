@@ -16,14 +16,14 @@ export default function Footer() {
           className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12"
         >
           <motion.div variants={itemVariants} className="sm:col-span-2">
-            <h4 className="text-2xl font-bold mb-4">Evolveacademy</h4>
-            <p className="text-gray-400 max-w-sm text-justify">
+            <p className="text-2xl font-bold mb-4">Evolveacademy</p>
+            <p className="text-gray-400 max-w-sm sm:text-justify">
               A plataforma de cursos online da EvolveTech Solutions — conhecimento prático para quem
               toca marketing, web design e crescimento no dia a dia.
             </p>
           </motion.div>
           <motion.div variants={itemVariants}>
-            <h5 className="font-semibold mb-4">Cursos</h5>
+            <h2 className="font-semibold mb-4">Cursos</h2>
             <ul className="space-y-2 text-gray-400">
               <li><Link href="/cursos/marketing" className="hover:text-white transition-colors">Marketing do Zero ao Avançado</Link></li>
               <li><Link href="/cursos/webdesign" className="hover:text-white transition-colors">Web Design do Zero ao Avançado</Link></li>
@@ -31,13 +31,13 @@ export default function Footer() {
             </ul>
           </motion.div>
           <motion.div variants={itemVariants}>
-            <h5 className="font-semibold mb-4">Contato</h5>
+            <h2 className="font-semibold mb-4">Contato</h2>
             <ul className="space-y-2 text-gray-400">
               <li className="break-words">contato@evolvetechsolutions.com.br</li>
             </ul>
           </motion.div>
         </motion.div>
-        <div className="border-t border-gray-800 pt-8 text-center text-gray-500">
+        <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
           <p>&copy; 2026 Evolveacademy — EvolveTech Solutions. Todos os direitos reservados.</p>
         </div>
       </div>

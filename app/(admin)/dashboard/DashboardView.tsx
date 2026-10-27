@@ -99,7 +99,7 @@ export default function DashboardView() {
                 </div>
                 <Link
                   href={`/cursos/${course.slug}`}
-                  className="text-accent-primary font-medium hover:underline"
+                  className="text-accent-primary-strong font-medium hover:underline"
                 >
                   Ver página →
                 </Link>

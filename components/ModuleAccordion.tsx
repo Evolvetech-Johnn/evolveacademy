@@ -45,12 +45,12 @@ export default function ModuleAccordion({ course, modules, hooks, subtitle }: Mo
                 onClick={() => setOpenId(isOpen ? null : mod._id)}
                 className="w-full flex items-center gap-3 sm:gap-4 p-4 sm:p-6 text-left"
               >
-                <span className="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-lg bg-accent-secondary/10 text-accent-secondary text-sm sm:text-base font-bold flex items-center justify-center">
+                <span className="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-lg bg-accent-secondary/10 text-accent-secondary-strong text-sm sm:text-base font-bold flex items-center justify-center">
                   {mod.order}
                 </span>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg sm:text-xl font-semibold text-base">{mod.title}</h3>
-                  <p className="text-text text-sm sm:text-base mt-1 hidden sm:block text-justify">{hooks[mod.order]}</p>
+                  <p className="text-text text-sm sm:text-base mt-1 hidden sm:block sm:text-justify">{hooks[mod.order]}</p>
                 </div>
                 <motion.svg
                   animate={{ rotate: isOpen ? 180 : 0 }}
@@ -76,7 +76,7 @@ export default function ModuleAccordion({ course, modules, hooks, subtitle }: Mo
                         <li key={lesson._id}>
                           <Link
                             href={`/cursos/${course}/aulas/${lesson.slug}`}
-                            className="text-text hover:text-accent-secondary transition-colors block py-1"
+                            className="text-text hover:text-accent-secondary-strong transition-colors block py-1"
                           >
                             {lesson.title}
                           </Link>

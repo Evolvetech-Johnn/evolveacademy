@@ -13,7 +13,9 @@ const config: Config = {
         surface: "#FFFFFF",
         text: "#334155",
         "accent-primary": "#10B981",
+        "accent-primary-strong": "#047857",
         "accent-secondary": "#F59E0B",
+        "accent-secondary-strong": "#B45309",
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],

@@ -23,14 +23,14 @@ export default function CourseHero({ course, title, text, freeLessonSlug }: Cour
           className="max-w-3xl"
         >
           <motion.div variants={itemVariants} className="mb-4">
-            <span className="inline-block px-3 py-1 bg-accent-secondary/10 text-accent-secondary rounded-full text-sm font-medium">
+            <span className="inline-block px-3 py-1 bg-accent-secondary/10 text-accent-secondary-strong rounded-full text-sm font-medium">
               Curso online · 7 módulos · 42 aulas
             </span>
           </motion.div>
           <motion.h1 variants={itemVariants} className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-base mb-6 leading-tight">
             {title}
           </motion.h1>
-          <motion.p variants={itemVariants} className="text-lg md:text-xl text-text mb-8 max-w-2xl text-justify">
+          <motion.p variants={itemVariants} className="text-lg md:text-xl text-text mb-8 max-w-2xl sm:text-justify">
             7 módulos, 42 aulas: {text}
           </motion.p>
           <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">

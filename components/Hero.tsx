@@ -16,20 +16,20 @@ export default function Hero() {
           className="max-w-3xl"
         >
           <motion.div variants={itemVariants} className="mb-4">
-            <span className="inline-block px-3 py-1 bg-accent-primary/10 text-accent-primary rounded-full text-sm font-medium">
+            <span className="inline-block px-3 py-1 bg-accent-primary/10 text-accent-primary-strong rounded-full text-sm font-medium">
               Plataforma de cursos da EvolveTech Solutions
             </span>
           </motion.div>
           <motion.h1 variants={itemVariants} className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-base mb-6 leading-tight">
             Aprenda com quem aplica isso todo dia em negócios de verdade.
           </motion.h1>
-          <motion.p variants={itemVariants} className="text-lg md:text-xl text-text mb-8 max-w-2xl text-justify">
+          <motion.p variants={itemVariants} className="text-lg md:text-xl text-text mb-8 max-w-2xl sm:text-justify">
             Cursos práticos, direto ao ponto, criados pela EvolveTech Solutions para quem quer resultado — não teoria solta.
           </motion.p>
           <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
             <a
               href="#cursos"
-              className="block w-full sm:w-auto text-center px-6 py-3.5 bg-accent-primary text-white font-semibold rounded-lg hover:bg-accent-primary/90 active:scale-95 transition-all"
+              className="block w-full sm:w-auto text-center px-6 py-3.5 bg-accent-primary-strong text-white font-semibold rounded-lg hover:bg-accent-primary-strong/90 active:scale-95 transition-all"
             >
               Ver todos os cursos
             </a>

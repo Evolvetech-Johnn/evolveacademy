@@ -21,23 +21,23 @@ export default function Header() {
         >
           <motion.div variants={itemVariants} className="flex items-center min-w-0">
             <Link href="/" className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-2xl font-bold text-base truncate">
-              <Image src="/logo.png" alt="Evolveacademy" width={28} height={28} priority className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0" />
+              <Image src="/logo.png" alt="" width={28} height={28} priority className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0" />
               <span className="truncate">Evolveacademy</span>
             </Link>
           </motion.div>
-          <motion.div variants={itemVariants} className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
+          <motion.nav aria-label="Principal" variants={itemVariants} className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
             <Link href="/#cursos" className="text-text hover:text-base font-medium transition-colors hidden sm:inline">
               Cursos
             </Link>
             {!isInCourse && (
               <Link
                 href="/#cursos"
-                className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-accent-primary text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-accent-primary/90 active:scale-95 transition-all whitespace-nowrap"
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-accent-primary-strong text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-accent-primary-strong/90 active:scale-95 transition-all whitespace-nowrap"
               >
                 Começar
               </Link>
             )}
-          </motion.div>
+          </motion.nav>
         </motion.div>
       </div>
     </header>

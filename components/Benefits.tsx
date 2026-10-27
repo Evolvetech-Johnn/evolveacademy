@@ -38,11 +38,11 @@ export default function Benefits({ id = 'beneficios', title, subtitle, items }: 
             whileHover="hover"
             className="p-6 border border-gray-100 rounded-xl bg-surface"
           >
-            <div className="w-12 h-12 bg-accent-primary/10 rounded-lg flex items-center justify-center text-accent-primary mb-4">
+            <div className="w-12 h-12 bg-accent-primary/10 rounded-lg flex items-center justify-center text-accent-primary-strong mb-4">
               {benefit.icon}
             </div>
             <h3 className="text-xl font-semibold text-base mb-2">{benefit.title}</h3>
-            <p className="text-text text-justify">{benefit.description}</p>
+            <p className="text-text sm:text-justify">{benefit.description}</p>
           </motion.div>
         ))}
       </motion.div>

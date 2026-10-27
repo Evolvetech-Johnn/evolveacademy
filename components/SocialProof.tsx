@@ -16,7 +16,7 @@ export default function SocialProof({ authorities, text }: SocialProofProps) {
         <h2 className="text-3xl md:text-4xl font-bold text-base mb-4">
           Por que confiar nesta metodologia
         </h2>
-        <p className="text-lg text-text max-w-2xl text-justify">
+        <p className="text-lg text-text max-w-2xl sm:text-justify">
           {text}
         </p>
       </div>

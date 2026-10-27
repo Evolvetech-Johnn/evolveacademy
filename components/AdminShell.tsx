@@ -42,7 +42,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <aside className="w-full md:w-64 bg-surface border-b md:border-b-0 md:border-r border-gray-100 flex flex-col">
           <div className="p-4 md:p-6 border-b border-gray-100">
             <div className="flex items-center gap-3">
-              <Image src="/logo.png" alt="Evolveacademy" width={40} height={40} className="rounded-xl" priority />
+              <Image src="/logo.png" alt="" width={40} height={40} className="rounded-xl" priority />
               <span className="font-bold text-xl text-base">Evolveacademy</span>
             </div>
           </div>
@@ -56,7 +56,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2.5 md:py-3 rounded-lg whitespace-nowrap text-sm md:text-base transition-colors ${
                     isActive
-                      ? 'bg-accent-primary/10 text-accent-primary font-medium'
+                      ? 'bg-accent-primary/10 text-accent-primary-strong font-medium'
                       : 'text-text hover:bg-gray-50'
                   }`}
                 >
@@ -77,7 +77,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </form>
         </aside>
 
-        <main className="flex-1 min-w-0 md:overflow-auto">
+        <main id="conteudo" tabIndex={-1} className="flex-1 min-w-0 md:overflow-auto">
           <div className="p-4 sm:p-6 md:p-8">{children}</div>
         </main>
       </div>
