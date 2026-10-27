@@ -916,12 +916,280 @@ Com essas duas políticas, um aluno autenticado só enxerga as próprias matríc
 # Módulo 5 — Autenticação, segurança e pagamentos
 
 ## 5.1 Autenticação vs autorização
+
+**Objetivo:** Distinguir quem a pessoa é (autenticação) do que ela pode fazer (autorização), e aplicar a segunda em cada ponto de entrada do servidor, com negação por padrão.
+
+**Conceito central:** Os dois termos são confundidos o tempo todo, e a confusão custa caro. Autenticação responde "quem é você?": é o processo de provar uma identidade, por senha, código enviado ao celular, login social ou chave de acesso. Autorização responde "o que você pode fazer aqui?": é a decisão, tomada depois de saber quem é a pessoa, sobre se ela pode ler, alterar ou apagar determinado recurso. Alguém autenticado não está, por isso, autorizado a tudo. Existem dois níveis de autorização que vale separar. O primeiro é por papel (RBAC, controle de acesso baseado em papéis): o esquema deste projeto tem `users.role` com os valores `owner`, `professor` e `student`, e cada papel liberta um conjunto de ações. O segundo é por propriedade do objeto: um aluno pode ler matrículas, mas apenas as dele. A falha nesse segundo nível tem nome e é a mais frequente do mundo das APIs: Broken Object Level Authorization (BOLA), que o OWASP coloca em primeiro lugar na sua lista de riscos de API. Ela ocorre quando o servidor recebe `GET /api/matriculas/123` e devolve a matrícula sem conferir se ela pertence a quem pediu. Dois princípios clássicos, descritos por Saltzer e Schroeder em 1975, orientam o desenho: privilégio mínimo (cada pessoa e cada serviço recebe só o que precisa) e negação por padrão (se nenhuma regra libera, o acesso é negado).
+
+**Aprofundamento tático:** Coloque a verificação em uma função única e chame-a em todo ponto de entrada do servidor (cada Route Handler, cada Server Action e cada página protegida), em vez de espalhar `if` com regras diferentes. Dois passos, sempre nessa ordem: descobrir a identidade a partir da sessão (nunca de um campo enviado pelo cliente, como vimos na aula 3.4) e checar a permissão sobre o objeto específico. Não confie só em um middleware na frente da aplicação: em 2025 foi divulgada uma falha (CVE-2025-29927) que permitia contornar middlewares do Next.js em versões afetadas, e o aprendizado é que a checagem também deve existir perto do dado. Esconder um botão para quem não tem permissão é usabilidade, não segurança. E não implemente a autenticação por conta própria: use um serviço ou biblioteca consolidada (Supabase Auth, Auth.js), que já resolve armazenamento de senha, recuperação de conta e proteção contra ataques conhecidos.
+
+**Exemplo prático:**
+```ts
+// lib/autorizacao.ts
+type Usuario = { id: string; role: 'owner' | 'professor' | 'student' };
+
+export async function exigirUsuario(): Promise<Usuario> {
+  const usuario = await usuarioDaSessao(); // lê a sessão no servidor
+  if (!usuario) throw new ErroHttp(401, 'Não autenticado');
+  return usuario;
+}
+
+export async function exigirDonoOuAdmin(donoId: string): Promise<Usuario> {
+  const usuario = await exigirUsuario();
+  if (usuario.id !== donoId && usuario.role !== 'owner') {
+    throw new ErroHttp(403, 'Sem permissão');
+  }
+  return usuario;
+}
+```
+Cada ponto de entrada chama `exigirDonoOuAdmin(matricula.user_id)` depois de carregar o recurso. A regra existe em um lugar só, e esquecer a chamada é a falha que a revisão de código procura.
+
+**Contraexemplo:** O próprio Evolveacademy, na fase de testes, deixa `/dashboard`, `/cursos-admin` e `/settings` abertos de propósito, e o README registra que a autenticação foi removida. É uma decisão consciente para a fase inicial, com conteúdo público, mas serve de ilustração do risco: no dia em que houver pagamento e dados de alunos, esse painel precisa de autenticação e de autorização por papel antes de qualquer outra funcionalidade, porque rotas administrativas abertas são o primeiro lugar que alguém tenta.
+
+**Erro comum:** Proteger a interface e esquecer o servidor: o link do painel some do menu para quem não é administrador, mas a rota `/api/admin/usuarios` continua respondendo a qualquer pedido. Quem usa o DevTools ou o `curl` chama a API diretamente, sem passar por tela alguma. Toda regra de acesso precisa ser verificada onde o dado é entregue.
+
+**Exercício de fixação:** Em um projeto com duas contas de teste, implemente um endpoint `GET /api/matriculas/[id]` e depois tente, autenticado como a conta B, ler a matrícula da conta A trocando o `id` na URL. Corrija com uma checagem de propriedade e escreva um teste que confirma o 403. Registre quais outros endpoints do projeto teriam a mesma falha.
+
+**Para ir além:** Leia o OWASP API Security Top 10 (BOLA, no topo), o Authorization Cheat Sheet do OWASP e o artigo "The Protection of Information in Computer Systems", de Saltzer e Schroeder, que formulou os princípios de privilégio mínimo e de negação por padrão.
+
+---
+
 ## 5.2 Sessões, cookies e JWT
+
+**Objetivo:** Escolher entre sessão no servidor e JWT com critério, e configurar cookies de sessão com os atributos que os protegem de roubo e de uso indevido.
+
+**Conceito central:** Como o HTTP não guarda estado, depois do login o navegador precisa apresentar uma prova de identidade em cada requisição. Há duas famílias de solução. Na sessão no servidor, o servidor gera um identificador aleatório, guarda os dados da sessão num armazenamento seu (banco, cache) e entrega ao navegador apenas o identificador, num cookie. A grande vantagem é o controle: para derrubar uma sessão (logout, conta comprometida), basta apagar o registro. No JWT (JSON Web Token, RFC 7519), o servidor entrega um token assinado que carrega os dados dentro dele (`cabeçalho.corpo.assinatura`). Qualquer servidor com a chave consegue verificar a assinatura sem consultar banco, o que facilita arquiteturas distribuídas, mas traz o custo inverso: um JWT válido continua válido até expirar, e revogá-lo antes disso exige manter uma lista de bloqueio, o que desfaz parte da vantagem. Há também um equívoco muito frequente: o corpo do JWT é apenas codificado em base64, não criptografado, então qualquer pessoa que tenha o token lê o conteúdo. Assinatura garante integridade, não sigilo. Para o transporte, o cookie é a escolha mais segura no navegador, desde que tenha os atributos certos: `HttpOnly` impede que JavaScript leia o cookie (o que limita o estrago de uma falha de XSS), `Secure` o restringe a conexões HTTPS e `SameSite` controla se ele é enviado em requisições vindas de outros sites, a defesa principal contra CSRF.
+
+**Aprofundamento tático:** Para a maioria dos produtos web de um único servidor ou de uma plataforma como a Vercel, uma sessão com identificador opaco e armazenamento no banco é a opção mais simples e mais fácil de revogar. Use JWT quando houver necessidade real de verificação sem consulta compartilhada, e nesse caso mantenha o token de acesso com vida curta (minutos) e um token de renovação (refresh) de vida longa, rotacionado a cada uso. Defina o cookie como `HttpOnly`, `Secure` e `SameSite=Lax` no mínimo (`Strict` para áreas mais sensíveis); o prefixo `__Host-` no nome obriga `Secure`, `Path=/` e ausência de `Domain`, reforçando a proteção. Para operações que alteram dados, combine `SameSite` com verificação de origem ou tokens anti-CSRF. E ao validar um JWT, sempre verifique a assinatura e o algoritmo esperado, e confira `exp` (expiração), em vez de apenas decodificar.
+
+**Exemplo prático:**
+```ts
+import { cookies } from 'next/headers';
+
+export async function criarSessao(sessaoId: string) {
+  // nas versões recentes do Next.js, cookies() é assíncrono
+  (await cookies()).set('__Host-sessao', sessaoId, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 7, // 7 dias
+  });
+}
+```
+O valor do cookie é um identificador aleatório e longo (gerado com `crypto.randomUUID()` ou mais bytes aleatórios) que aponta para uma linha de uma tabela de sessões. O navegador o envia sozinho, o JavaScript da página não consegue lê-lo, e apagar a linha no banco encerra a sessão imediatamente.
+
+**Contraexemplo:** Guardar um JWT de 30 dias no `localStorage`, com os dados do usuário (incluindo e-mail e papel) no corpo. Qualquer script que rode na página, seja uma falha de XSS ou uma biblioteca de terceiros comprometida, consegue ler o token e levá-lo embora. Como não há revogação, o token roubado funciona por um mês, e a pessoa trocar a senha não o invalida.
+
+**Erro comum:** Usar o JWT apenas decodificado, sem verificar a assinatura, ou aceitar qualquer algoritmo declarado no próprio cabeçalho do token. Há ataques conhecidos que se aproveitam disso, como o de um token marcado com `alg: none` ou o de troca do algoritmo de assimétrico para simétrico. A verificação precisa fixar o algoritmo esperado, e quase sempre é melhor usar a biblioteca da plataforma de autenticação em vez de escrever a validação à mão.
+
+**Exercício de fixação:** Implemente um login simples com sessão em tabela: ao autenticar, grave uma linha com identificador aleatório e prazo de validade e defina o cookie com os atributos da aula. Abra o DevTools (aba Application) e confirme os atributos; tente ler o cookie com `document.cookie` e veja que `HttpOnly` o esconde. Depois implemente o logout apagando a linha e confirme que o cookie antigo deixa de funcionar.
+
+**Para ir além:** Leia a RFC 7519 (JWT), o Session Management Cheat Sheet do OWASP e a documentação do MDN sobre cookies seguros (`Set-Cookie`, `SameSite`, prefixos `__Host-` e `__Secure-`).
+
+---
+
 ## 5.3 OWASP Top 10 aplicado
+
+**Objetivo:** Usar o OWASP Top 10 como mapa de riscos reais de uma aplicação web e traduzir cada categoria em ações concretas na stack do curso.
+
+**Conceito central:** O OWASP (Open Worldwide Application Security Project) é uma fundação sem fins lucrativos que publica material aberto de segurança, e sua lista Top 10 reúne as categorias de risco mais comuns em aplicações web, baseada em dados de incidentes reais. A edição de 2021 é a referência estável, e vale conferir se existe uma versão mais recente ao estudar. Ela inclui: controle de acesso quebrado, falhas criptográficas, injeção, design inseguro, configuração incorreta de segurança, componentes vulneráveis e desatualizados, falhas de identificação e autenticação, falhas de integridade de software e dados, falhas de registro e monitoramento, e SSRF (falsificação de requisição do lado do servidor). Ler a lista como um índice de termos decorados é o jeito errado. O jeito útil é perguntar, para cada categoria, onde ela aparece no seu projeto. Controle de acesso quebrado é o que você viu na aula 5.1. Injeção inclui o SQL que vimos na 4.2 e o XSS, em que texto escrito por uma pessoa vira script executado no navegador de outra. Configuração incorreta é, por exemplo, a falta de cabeçalhos de segurança ou o RLS desligado da aula 4.6. Componentes vulneráveis são as dependências do `package.json`, cada uma um código de terceiros rodando no seu sistema. E SSRF acontece quando seu servidor busca uma URL fornecida pelo usuário e acaba acessando serviços internos.
+
+**Aprofundamento tático:** Três defesas rendem muito pelo esforço. A primeira é saída codificada: o React escapa automaticamente todo texto interpolado no JSX, e isso protege você de XSS por padrão; o risco volta quando alguém usa `dangerouslySetInnerHTML` com conteúdo que não controla, e nesse caso o HTML precisa passar por um sanitizador consolidado antes. A segunda são cabeçalhos de segurança, que se configuram uma vez em `next.config.js` e instruem o navegador a ser mais restritivo: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, proteção contra incorporação em quadros e, quando houver maturidade para mantê-la, uma Content-Security-Policy. A terceira é manter as dependências sob vigilância com `npm audit`, com atualizações regulares e com o lockfile commitado, a que vimos na aula 1.2. Para SSRF, nunca faça `fetch` de uma URL vinda do cliente sem validar o domínio contra uma lista de permissão.
+
+**Exemplo prático:**
+```js
+// next.config.js
+module.exports = {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+        ],
+      },
+    ];
+  },
+};
+```
+Com poucas linhas, todas as respostas do site passam a impedir que o navegador adivinhe tipos de arquivo, limitam o vazamento de URLs em links externos e proíbem que o site seja embutido em quadros de outras páginas, o que bloqueia ataques de clickjacking.
+
+**Contraexemplo:** Um sistema de comentários que grava o texto do usuário e o exibe com `dangerouslySetInnerHTML={{ __html: comentario }}`. Alguém escreve um comentário contendo uma tag de script ou um atributo `onerror`, e o código roda no navegador de todo mundo que abrir a página, podendo roubar sessões ou redirecionar para golpes. A correção é exibir como texto (o padrão do React) ou sanitizar o HTML, nunca confiar que "os usuários são de boa-fé".
+
+**Erro comum:** Tratar segurança como uma etapa final, uma revisão feita na véspera do lançamento. As categorias de design inseguro e de controle de acesso nascem na arquitetura, e consertá-las tarde significa reescrever. Integrar segurança ao fluxo normal, com revisão de PR atenta, `npm audit` no CI e as perguntas desta aula sempre que uma funcionalidade for desenhada, custa uma fração do que custa corrigir um incidente.
+
+**Exercício de fixação:** Tome as dez categorias da lista e, para cada uma, escreva uma frase dizendo onde ela poderia aparecer no seu projeto atual (ou no Evolveacademy) e qual seria a defesa. Depois rode `npm audit`, leia o relatório, atualize uma dependência com vulnerabilidade e registre o que mudou. Por fim, teste os cabeçalhos do seu site com uma ferramenta pública de verificação.
+
+**Para ir além:** Leia o OWASP Top 10 diretamente no site da fundação, o ASVS (Application Security Verification Standard) para uma lista detalhada de requisitos, e o guia de cabeçalhos HTTP de segurança do MDN.
+
+---
+
 ## 5.4 Segredos e variáveis de ambiente
+
+**Objetivo:** Manter chaves, senhas e tokens fora do código e do histórico do Git, separar configuração pública de segredo e saber o que fazer, nessa ordem, quando um segredo vaza.
+
+**Conceito central:** Segredo é qualquer valor que dá poder a quem o possui: a chave de serviço do banco, o segredo de um webhook, a senha do e-mail, a chave de uma API de pagamento. A regra básica é que segredos não vivem no código. O princípio está formulado no "Twelve-Factor App", conjunto de práticas para aplicações modernas publicado por Adam Wiggins, da Heroku: a configuração que muda entre ambientes (desenvolvimento, teste, produção) deve ficar em variáveis de ambiente, fora do repositório. O mesmo código roda em todo lugar, e cada ambiente fornece seus próprios valores. No Next.js, isso tem um detalhe de segurança decisivo: variáveis cujo nome começa com `NEXT_PUBLIC_` são embutidas no JavaScript enviado ao navegador, no momento do build, e portanto são públicas por definição; qualquer outra variável fica apenas no servidor. Por isso `SUPABASE_SERVICE_ROLE_KEY` nunca ganha esse prefixo, enquanto uma chave pública de analytics pode ganhar. Localmente, os valores ficam em `.env.local`, que o `.gitignore` já exclui; no repositório vai apenas o `.env.example`, que lista os nomes das variáveis com valores de exemplo, de modo que quem clonar o projeto saiba o que precisa configurar sem receber nenhum segredo real.
+
+**Aprofundamento tático:** Em produção, configure as variáveis no painel da plataforma de hospedagem (na Vercel, separadas por ambiente: desenvolvimento, preview e produção), e use chaves diferentes em cada um, de modo que um vazamento num ambiente de teste não comprometa a produção. Aplique privilégio mínimo às chaves: se um serviço só lê dados, dê a ele uma credencial só de leitura. Valide as variáveis na inicialização com um esquema Zod, que falha cedo e com mensagem clara se algo faltar, em vez de quebrar de forma obscura na primeira requisição; o `lib/supabase.ts` do projeto já faz uma versão disso ao lançar um erro explicando quais variáveis definir. Adote varredura automática de segredos (a proteção contra push com segredos do GitHub, ou ferramentas como o gitleaks) para pegar o erro antes que ele chegue ao histórico. E planeje a rotação: um segredo que nunca é trocado vira um risco crescente.
+
+**Exemplo prático:**
+```ts
+// lib/env.ts: valida as variáveis do servidor uma vez, no carregamento
+import { z } from 'zod';
+
+const Env = z.object({
+  SUPABASE_URL: z.string().url(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+  WEBHOOK_SECRET: z.string().min(16),
+});
+
+export const env = Env.parse(process.env);
+```
+Se `WEBHOOK_SECRET` estiver ausente ou curta demais, o erro aparece no início, apontando exatamente qual variável falta. O restante do código importa `env` em vez de ler `process.env` espalhado, e o TypeScript conhece o tipo de cada valor.
+
+**Contraexemplo:** Uma chave de API escrita direto no código ("só para testar"), commitada e enviada ao GitHub. Robôs varrem repositórios públicos continuamente atrás de padrões de chaves, e uma credencial publicada costuma ser encontrada e usada em minutos. Apagar a linha no commit seguinte não resolve, porque o valor continua no histórico do Git.
+
+**Erro comum:** Reagir a um vazamento limpando o histórico e achando que o problema acabou. A ordem correta é outra: primeiro revogue e troque a credencial (isso encerra o risco imediatamente, e é o único passo que realmente protege), depois investigue se houve uso indevido nos logs do serviço, e só então, se fizer sentido, remova o valor do histórico com ferramentas como `git filter-repo`. Quem inverte a ordem deixa a chave válida circulando enquanto "limpa".
+
+**Exercício de fixação:** Em um projeto seu, revise o repositório inteiro, incluindo o histórico (`git log -p -S"sk_"`, com padrões de chave que você usa), procurando segredos. Crie um `.env.example` completo, um `lib/env.ts` com validação Zod e uma regra no CI que falha se encontrar padrões de segredo. Simule, no papel, o procedimento de resposta a um vazamento de cada chave do projeto.
+
+**Para ir além:** Leia o Twelve-Factor App (12factor.net), em especial o fator III (configuração), a documentação do Next.js sobre variáveis de ambiente e a do GitHub sobre varredura de segredos e proteção de push.
+
+---
+
 ## 5.5 LGPD no código: dados pessoais
+
+**Objetivo:** Traduzir os princípios da LGPD em decisões de engenharia (coletar o mínimo, registrar a base legal, permitir acesso e exclusão, e não vazar dados nos logs), sabendo onde termina o papel do desenvolvedor e começa o do jurídico.
+
+**Conceito central:** A Lei Geral de Proteção de Dados (Lei nº 13.709/2018) regula como dados pessoais podem ser coletados, usados e guardados no Brasil. Entrou em vigor em 2020, e as sanções administrativas da ANPD (Autoridade Nacional de Proteção de Dados) passaram a valer em 2021. Dado pessoal é qualquer informação que identifique ou possa identificar uma pessoa: nome, e-mail, CPF, telefone, IP. Dado pessoal sensível, como saúde, origem racial ou biometria, tem proteção reforçada. O titular é a pessoa a quem os dados se referem; o controlador é quem decide como eles são usados (em geral, a empresa dona do produto); o operador trata os dados em nome do controlador (um provedor de e-mail ou de hospedagem, por exemplo). Todo tratamento precisa de uma base legal prevista no artigo 7º, como consentimento, execução de contrato, cumprimento de obrigação legal ou legítimo interesse, e o consentimento, quando usado, precisa ser uma manifestação livre, informada e inequívoca. O artigo 6º lista os princípios, e três deles orientam diretamente o código: finalidade (só use os dados para o propósito informado), necessidade (colete o mínimo indispensável) e segurança (proteja contra acesso indevido e vazamento). O artigo 18 dá ao titular direitos que o sistema precisa conseguir atender: confirmar que há tratamento, acessar, corrigir e pedir a eliminação dos dados, entre outros. Esta aula traduz esses princípios para a engenharia e não substitui orientação jurídica: decisões sobre base legal, política de privacidade e contratos pertencem a quem tem a responsabilidade legal.
+
+**Aprofundamento tático:** Aplique minimização desde o formulário: se o curso gratuito só precisa do e-mail para enviar o acesso, não peça CPF, endereço e data de nascimento "para uso futuro". Cada campo coletado é uma obrigação de proteger e de justificar. Mantenha um inventário simples (qual dado, por que, onde está, por quanto tempo) e defina prazos de retenção, com rotinas que apaguem ou anonimizem o que não é mais necessário. Prepare as operações de direito do titular antes do pedido chegar: uma exportação dos dados de uma pessoa e uma exclusão que de fato percorra todas as tabelas relacionadas (as chaves `on delete cascade` que vimos na aula 4.1 ajudam, mas é preciso revisar também logs, backups e serviços de terceiros). Registre o consentimento com data, finalidade e versão do texto aceito. E trate os logs como risco: eles não devem conter corpo de requisição completo, senhas, tokens nem documentos.
+
+**Exemplo prático:**
+```sql
+create table consentimentos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  finalidade text not null,          -- ex.: 'comunicacoes_de_marketing'
+  versao_texto text not null,        -- versão do aviso que a pessoa viu
+  concedido_em timestamptz not null default now(),
+  revogado_em timestamptz            -- nulo enquanto estiver ativo
+);
+```
+```ts
+// exclusão de conta: remove o usuário e, por cascata, matrículas e consentimentos
+export async function excluirConta(userId: string) {
+  const { error } = await supabase.from('users').delete().eq('id', userId);
+  if (error) throw error;
+}
+```
+A tabela registra quem consentiu com o quê e quando, e permite provar e revogar. A exclusão apaga o usuário e tudo que depende dele pelas chaves estrangeiras; resta revisar o que está fora do banco principal (arquivos, logs, ferramentas de e-mail).
+
+**Contraexemplo:** Um cadastro para um conteúdo gratuito que exige CPF, endereço completo, data de nascimento e telefone, com uma caixa de consentimento genérica já marcada para "receber comunicações de parceiros". O volume de dados excede a necessidade, o consentimento pré-marcado não é uma manifestação inequívoca e, em caso de vazamento, o dano e a exposição são muito maiores do que seriam com o e-mail apenas.
+
+**Erro comum:** Registrar tudo nos logs para facilitar a depuração, incluindo o corpo inteiro das requisições. Assim, e-mails, documentos e até senhas digitadas por engano ficam espalhados em arquivos de log, retidos por meses e acessíveis a muita gente, o que cria uma segunda base de dados pessoais sem nenhum controle. Registre identificadores e eventos, não conteúdo.
+
+**Exercício de fixação:** Faça o inventário de dados pessoais de um projeto seu: liste cada campo coletado, a finalidade, onde fica guardado e o prazo de retenção. Marque o que poderia ser eliminado sem afetar o produto. Implemente uma função de exportação dos dados de um usuário em JSON e uma de exclusão, e teste que, depois dela, nenhuma tabela mantém dados dele.
+
+**Para ir além:** Leia o texto da Lei nº 13.709/2018 (artigos 5º, 6º, 7º e 18), os guias orientativos publicados pela ANPD e, para a camada técnica, o conceito de "privacy by design".
+
+---
+
 ## 5.6 Pagamentos: checkout, webhooks e liberação de acesso *(aula avançada)*
+
+**Objetivo:** Desenhar um fluxo de pagamento em que o preço vem do servidor, os dados de cartão nunca passam pelo seu sistema e o acesso é liberado apenas por um evento confirmado e assinado do provedor.
+
+**Conceito central:** Receber dinheiro online parece uma funcionalidade e é, na verdade, um sistema distribuído: o seu servidor, o navegador, o provedor de pagamento e, no Brasil, o banco ou a rede do Pix, todos com tempos e falhas próprios. A decisão de arquitetura mais importante é nunca tocar em dados de cartão. Usando um checkout hospedado pelo provedor (como Stripe Checkout ou o Checkout do Mercado Pago), o número do cartão é digitado numa página do provedor e nunca chega ao seu servidor, o que mantém seu sistema fora do escopo mais pesado do padrão PCI DSS. O fluxo seguro tem seis passos. O servidor cria um pedido com status `pending`, lendo o preço do banco, nunca de um campo enviado pelo cliente. Em seguida cria a sessão de pagamento no provedor, identificando o pedido nos metadados. O navegador é redirecionado para a página do provedor. A pessoa paga. O provedor avisa o seu servidor por webhook (a aula 3.6), que verifica a assinatura, ignora duplicatas e marca o pedido como pago. Só então a matrícula é ativada. O ponto central é o último: a página de "pagamento concluído" para a qual a pessoa volta é só uma tela, e não prova nada, porque qualquer um pode digitar aquela URL. A verdade sobre o pagamento é o webhook. E no Brasil a confirmação assíncrona é a regra, não a exceção: o Pix confirma em segundos, mas depois do redirecionamento, e o boleto pode levar dias para compensar.
+
+**Aprofundamento tático:** Modele o pedido como uma máquina de estados explícita (`pending`, `paid`, `failed`, `refunded`) e só permita transições válidas. Guarde valores monetários como inteiros em centavos (ou `numeric`, como o campo `price` do esquema), nunca como ponto flutuante, que acumula erros de arredondamento (`0.1 + 0.2` não dá `0.3` em JavaScript). Trate todos os eventos que mudam a situação, não só o de aprovação: reembolso e contestação (chargeback) precisam revogar o acesso. Como webhooks podem falhar ou se perder, tenha uma rotina de reconciliação que consulta o provedor por pedidos pendentes antigos. E opere a ativação de matrícula de forma atômica: o pedido pago e a matrícula ativa devem mudar juntos, dentro de uma transação (por exemplo, uma função do Postgres chamada por `rpc`), para nunca existir um pedido pago sem acesso ou o inverso. Por fim, políticas de cancelamento e reembolso têm base legal própria (o Código de Defesa do Consumidor prevê direito de arrependimento em compras a distância), e o texto dessas regras deve vir do jurídico, não do código.
+
+**Exemplo prático:**
+```ts
+// chamado pelo webhook depois de verificar a assinatura e deduplicar o evento
+export async function aplicarPagamentoAprovado(pedidoId: string) {
+  const { data: pedido, error } = await supabase
+    .from('pedidos')
+    .select('user_id, course_id, status')
+    .eq('id', pedidoId)
+    .single();
+  if (error) throw error;
+  if (pedido.status === 'paid') return; // idempotente: evento repetido não faz nada
+
+  await supabase.from('pedidos').update({ status: 'paid' }).eq('id', pedidoId);
+  await supabase
+    .from('enrollments')
+    .upsert(
+      { user_id: pedido.user_id, course_id: pedido.course_id, status: 'active' },
+      { onConflict: 'user_id,course_id' }
+    );
+}
+```
+O trecho ilustra a lógica e mostra a limitação que a aula pede para corrigir: as duas escritas não são atômicas, então uma falha entre elas deixa o pedido pago e a matrícula inativa. Na versão de produção, as duas operações entram numa única função SQL executada numa transação.
+
+**Contraexemplo:** Liberar o curso quando a pessoa chega à URL de sucesso (`/obrigado?pedido=42`), e calcular o valor do pedido a partir de um campo `preco` enviado pelo navegador. Quem abrir essa URL diretamente recebe o produto sem pagar, e quem alterar o campo com o DevTools compra por um centavo. É a combinação de dois erros que aparece em muitos sistemas amadores de venda online.
+
+**Erro comum:** Tratar apenas o evento de aprovação e esquecer reembolsos e chargebacks. O dinheiro volta ao cliente, mas a matrícula continua ativa para sempre, e a empresa perde a receita e entrega o produto. Mapeie na documentação do provedor todos os eventos que alteram o estado do pagamento e decida, para cada um, o efeito no pedido e no acesso.
+
+**Exercício de fixação:** No modo de testes de um provedor de pagamento, monte o fluxo completo: criar pedido pendente com preço vindo do banco, abrir o checkout hospedado, pagar com um cartão de teste, receber o webhook, ativar a matrícula. Depois tente liberar o acesso abrindo manualmente a URL de sucesso sem pagar, e reenviar o mesmo webhook duas vezes, e confirme que nenhum dos dois altera o resultado.
+
+**Para ir além:** Leia a documentação de fulfillment do Stripe Checkout ou a do Checkout Pro do Mercado Pago, a visão geral do PCI DSS no site do PCI Security Standards Council e o artigo 49 do Código de Defesa do Consumidor sobre o direito de arrependimento.
+
+---
+
 ## 5.7 Rate limiting, abuso e logs de auditoria *(aula avançada)*
+
+**Objetivo:** Limitar a frequência de operações sensíveis para resistir a abuso automatizado e registrar ações importantes num log de auditoria que permita investigar o que aconteceu, quem fez e quando.
+
+**Conceito central:** Todo endpoint público é, em algum momento, alvo de automação: robôs testando senhas vazadas em outros sites (credential stuffing), scripts enviando milhares de mensagens pelo formulário de contato, ou simplesmente um cliente com um erro que faz requisições em laço. Rate limiting é a defesa básica: contar quantas requisições uma chave (IP, usuário, chave de API) fez em uma janela de tempo e recusar as excedentes com o status 429 (Too Many Requests), de preferência com o cabeçalho `Retry-After` dizendo quando tentar de novo. Os algoritmos mais comuns são a janela fixa (um contador que zera a cada intervalo, simples, mas permite uma rajada na virada da janela), a janela deslizante (mais precisa, mais cara) e o token bucket (um balde que enche a uma taxa constante e permite rajadas curtas). Em ambientes serverless há uma armadilha de arquitetura: cada requisição pode cair numa instância diferente, então um contador guardado na memória do processo não é compartilhado e não limita nada. O contador precisa viver num armazenamento comum, como Redis, um serviço de borda ou o próprio banco. O complemento do limite é a auditoria: um registro imutável de quem fez o quê (login, mudança de permissão, exclusão de dado, estorno de pagamento), que o OWASP destaca na categoria de falhas de registro e monitoramento. Sem ele, depois de um incidente ninguém consegue responder o que foi afetado.
+
+**Aprofundamento tático:** Aplique limites mais rígidos onde o abuso custa mais: login, recuperação de senha, cadastro, formulários que enviam e-mail, endpoints de busca pesada. Escolha a chave com cuidado: limitar só por IP pune pessoas atrás do mesmo roteador e é contornável com muitos IPs, então combine IP com identificador da conta quando existir. Atenção ao IP: o cabeçalho `x-forwarded-for` só é confiável quando vem de um proxy seu ou da plataforma (como a Vercel); recebido direto de um cliente, ele é falsificável. Para o log de auditoria, grave eventos estruturados com data, identificador do autor, ação, alvo e um identificador de requisição que permita rastrear o caminho, e nunca grave senhas, tokens nem conteúdo desnecessário. Faça a tabela somente de inserção (revogue `update` e `delete` do papel da aplicação) para que ninguém, inclusive um atacante com acesso à aplicação, reescreva a história.
+
+**Exemplo prático:**
+```sql
+create table rate_limits (
+  chave text primary key,
+  janela timestamptz not null,
+  total int not null
+);
+
+create or replace function consumir_limite(p_chave text, p_max int, p_segundos int)
+returns boolean language plpgsql as $$
+declare v_total int;
+begin
+  insert into rate_limits (chave, janela, total) values (p_chave, now(), 1)
+  on conflict (chave) do update set
+    total  = case when rate_limits.janela < now() - make_interval(secs => p_segundos)
+                  then 1 else rate_limits.total + 1 end,
+    janela = case when rate_limits.janela < now() - make_interval(secs => p_segundos)
+                  then now() else rate_limits.janela end
+  returning total into v_total;
+  return v_total <= p_max;
+end $$;
+```
+```ts
+const ip = request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'desconhecido';
+const { data: permitido } = await supabase.rpc('consumir_limite', {
+  p_chave: `contato:${ip}`, p_max: 5, p_segundos: 60,
+});
+if (permitido === false) {
+  return Response.json({ erro: 'Muitas tentativas' }, { status: 429, headers: { 'Retry-After': '60' } });
+}
+```
+A função usa o `INSERT ... ON CONFLICT` do Postgres, que é atômico, então duas requisições simultâneas não furam o contador. É uma janela fixa, com o limite conhecido de permitir uma rajada na virada; para volumes maiores, um armazenamento dedicado como Redis é a evolução natural.
+
+**Contraexemplo:** Um endpoint de login sem nenhum limite. Um atacante com uma lista de milhões de combinações de e-mail e senha vazadas de outros serviços testa todas contra o seu sistema, e as contas de quem reaproveitou a senha são tomadas. Nada na aplicação reclama, porque cada requisição individual é legítima; só o volume revela o ataque, e sem limite nem registro ele passa despercebido.
+
+**Erro comum:** Implementar o contador como uma variável em memória (um objeto no módulo). Em desenvolvimento, com um processo só, funciona perfeitamente; em produção, em ambiente serverless com várias instâncias que nascem e morrem, cada uma tem seu próprio contador zerado, e o limite efetivo se multiplica ou some. Outro erro frequente é gravar no log de auditoria dados demais (senha digitada, token, corpo completo), transformando o instrumento de segurança em um vazamento.
+
+**Exercício de fixação:** Implemente o rate limit do exemplo num endpoint de formulário e teste com um laço de 10 requisições por segundo: confirme o 429 depois da quinta e o retorno à normalidade depois de 60 segundos. Em seguida crie uma tabela `audit_log` somente de inserção, grave eventos de login e de mudança de papel, e escreva a consulta que responde "o que a conta X fez nas últimas 24 horas".
+
+**Para ir além:** Leia a documentação do MDN sobre o status 429 e o cabeçalho `Retry-After`, o artigo da Cloudflare ou da Stripe sobre algoritmos de rate limiting, e o Logging Cheat Sheet do OWASP.
+
+---
+
 
 # Módulo 6 — Qualidade, testes e deploy
 
