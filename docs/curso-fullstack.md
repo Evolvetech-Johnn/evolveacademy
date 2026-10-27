@@ -186,11 +186,252 @@ O compilador impede que alguém escreva `status: 'pendente'` sem decidir, consci
 # Módulo 2 — Front-end com React e Next.js
 
 ## 2.1 Componentes e props
+
+**Objetivo:** Pensar a interface como uma árvore de componentes reutilizáveis que recebem dados por props, em vez de uma página única montada à mão.
+
+**Conceito central:** React parte de uma ideia simples e poderosa: a interface é o resultado de uma função aplicada aos dados. Dado o mesmo conjunto de informações, o componente sempre desenha a mesma tela. Um componente é uma função JavaScript que devolve JSX (a sintaxe parecida com HTML que descreve a interface), e seu nome começa com letra maiúscula para que o React o distinga de uma tag comum. Props (de "properties") são os argumentos que o componente recebe de quem o usa, e têm uma regra que organiza todo o resto: são somente leitura. O componente nunca altera suas props; quem decide o valor é o componente pai. É isso que torna o fluxo de dados previsível, sempre de cima para baixo. A documentação oficial do React descreve o método "Thinking in React" em cinco passos: dividir a tela em componentes, construir uma versão estática, identificar o mínimo de estado necessário, decidir onde esse estado mora e, só então, ligar o fluxo de dados inverso. O ponto central está no primeiro passo, e conecta diretamente com o que você viu em Web Design: assim como o Atomic Design de Brad Frost organiza elementos pequenos em estruturas maiores, a árvore de componentes organiza botões, cartões e listas em páginas.
+
+**Aprofundamento tático:** Para decidir onde cortar um componente, use dois critérios práticos. Primeiro, repetição: se o mesmo pedaço de interface aparece em dois lugares, ele pede um componente. Segundo, responsabilidade: se você não consegue descrever o que o componente faz numa frase curta sem usar "e", ele provavelmente faz coisa demais. Aproveite a propriedade especial `children`, que permite que um componente envolva conteúdo arbitrário (um cartão que aceita qualquer coisa dentro, por exemplo) e é a base da composição, o jeito preferido do React de reutilizar código em vez de herança. Em listas renderizadas com `map`, cada item precisa de uma `key` estável e única (o identificador do dado, não o índice quando a ordem pode mudar), porque é por ela que o React sabe qual item é qual entre uma renderização e a seguinte.
+
+**Exemplo prático:**
+```tsx
+type AulaCardProps = {
+  titulo: string;
+  minutos: number;
+  gratis?: boolean;
+};
+
+function AulaCard({ titulo, minutos, gratis = false }: AulaCardProps) {
+  return (
+    <li>
+      <h3>{titulo}</h3>
+      <p>{minutos} min {gratis && <strong>(grátis)</strong>}</p>
+    </li>
+  );
+}
+
+function ListaAulas({ aulas }: { aulas: { id: string; titulo: string; minutos: number }[] }) {
+  return (
+    <ul>
+      {aulas.map((a) => (
+        <AulaCard key={a.id} titulo={a.titulo} minutos={a.minutos} />
+      ))}
+    </ul>
+  );
+}
+```
+O `AulaCard` descreve como uma aula aparece; a `ListaAulas` decide quais aulas mostrar. Trocar o visual do cartão em um lugar muda todos os cartões do site, e o TypeScript garante que ninguém esqueça uma prop obrigatória.
+
+**Contraexemplo:** Um componente de duzentas linhas que busca dados, formata datas, desenha a tabela, o filtro e o modal, tudo junto, recebe vinte props e é copiado e colado em três páginas com pequenas variações. Qualquer mudança vira uma caça a cópias divergentes. Esse é o equivalente em React do "div soup" que você viu no HTML: funciona na tela e é impossível de manter.
+
+**Erro comum:** Usar o índice do array como `key` em listas que podem ser reordenadas, filtradas ou ter itens removidos. O React reaproveita o componente da posição, e o estado interno (um texto digitado, um checkbox marcado) acaba grudado no item errado. Use o identificador real do dado.
+
+**Exercício de fixação:** Pegue uma página simples sua (uma listagem de produtos, por exemplo), desenhe no papel a árvore de componentes e implemente: um componente de cartão com props tipadas, um de lista que usa `map` com `key` correta, e um componente `Cartao` genérico que usa `children`. Depois reutilize o `Cartao` em dois lugares diferentes.
+
+**Para ir além:** Leia na documentação oficial (react.dev) a página "Thinking in React" e "Passing Props to a Component", e pesquise "composition vs inheritance" para entender por que o React prefere composição.
+
+---
+
 ## 2.2 Estado e hooks
+
+**Objetivo:** Usar estado e hooks para tornar a interface interativa, e reconhecer quando um valor não deveria ser estado nem um efeito.
+
+**Conceito central:** Props vêm de fora; estado é a memória do próprio componente. Quando o estado muda, o React executa o componente de novo e atualiza a tela para refletir o novo valor. O hook `useState` é a porta de entrada: ele devolve o valor atual e uma função para alterá-lo (`const [aberto, setAberto] = useState(false)`). Dois detalhes surpreendem quem chega: a atualização não é imediata dentro da função em que foi pedida (o novo valor só aparece na próxima renderização), e o estado deve ser tratado como imutável, ou seja, você nunca altera um objeto ou lista existente, cria um novo e o entrega ao `setState`. Hooks são funções especiais, com nome começando em `use`, que só podem ser chamadas no nível superior de um componente ou de outro hook, nunca dentro de `if`, laços ou funções aninhadas; essa regra existe porque o React identifica cada hook pela ordem em que é chamado. O segundo hook que você precisa conhecer é o `useEffect`, e aqui mora o maior mal-entendido. Segundo a documentação do React, um efeito serve para sincronizar o componente com algo de fora do React (um temporizador, uma assinatura, uma API do navegador), e não para calcular valores a partir de outros valores nem para reagir a cliques. A página "You Might Not Need an Effect", da documentação oficial, existe porque o uso excessivo de efeitos é o erro mais comum em código React.
+
+**Aprofundamento tático:** Antes de criar um estado, pergunte se o valor pode ser calculado a partir de outro que já existe: se pode, é um valor derivado e deve ser calculado durante a renderização, não guardado. Um exemplo: se você tem a lista de aulas e quer saber quantas estão concluídas, calcule com `filter` na hora, em vez de manter um segundo estado "total concluído" que precisa ser sincronizado. Quando o novo estado depende do anterior, use a forma funcional (`setN((n) => n + 1)`), que evita ler um valor desatualizado. Para o `useEffect`, liste sempre o que o efeito usa no array de dependências e devolva uma função de limpeza quando ele cria algo que precisa ser desfeito, como um temporizador.
+
+**Exemplo prático:**
+```tsx
+'use client';
+import { useState } from 'react';
+
+export function ChecklistAulas({ aulas }: { aulas: { id: string; titulo: string }[] }) {
+  const [concluidas, setConcluidas] = useState<string[]>([]);
+
+  function alternar(id: string) {
+    setConcluidas((atual) =>
+      atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]
+    );
+  }
+
+  const progresso = Math.round((concluidas.length / aulas.length) * 100);
+
+  return (
+    <div>
+      <p>{progresso}% concluído</p>
+      {aulas.map((a) => (
+        <label key={a.id}>
+          <input type="checkbox" checked={concluidas.includes(a.id)} onChange={() => alternar(a.id)} />
+          {a.titulo}
+        </label>
+      ))}
+    </div>
+  );
+}
+```
+O estado guarda só o essencial (os ids concluídos); o progresso é derivado e calculado a cada renderização, sem estado extra e sem efeito.
+
+**Contraexemplo:** Um componente que guarda `aulas`, `concluidas` e `totalConcluidas` em três estados, e usa um `useEffect` para recalcular `totalConcluidas` sempre que `concluidas` muda. Isso causa uma renderização extra, abre espaço para o total ficar dessincronizado por um instante, e é mais código para fazer o que uma linha de cálculo resolveria. É o padrão que a documentação do React chama de efeito desnecessário.
+
+**Erro comum:** Alterar o estado diretamente (`concluidas.push(id)`, `usuario.nome = 'x'`) e depois chamar `setState` com o mesmo objeto. Como a referência não mudou, o React considera que nada mudou e a tela não atualiza. A regra é sempre entregar uma cópia nova, com spread, `map` ou `filter`, como você viu na aula 1.3.
+
+**Exercício de fixação:** Construa um formulário de busca que filtra uma lista de dez itens à medida que a pessoa digita. Use um único estado (o texto digitado) e calcule a lista filtrada durante a renderização, sem `useEffect`. Depois explique, por escrito, por que um segundo estado com a lista filtrada seria um erro.
+
+**Para ir além:** Leia na documentação do React as páginas "State: A Component's Memory", "Choosing the State Structure" e "You Might Not Need an Effect", e pesquise as "Rules of Hooks" e o plugin de lint que as verifica automaticamente.
+
+---
+
 ## 2.3 Next.js App Router: rotas e layouts
+
+**Objetivo:** Organizar as páginas de uma aplicação Next.js usando a estrutura de pastas do App Router, com layouts compartilhados, rotas dinâmicas e navegação sem recarregar a página.
+
+**Conceito central:** O React sozinho só desenha componentes; ele não sabe o que é uma URL. O Next.js é o framework que resolve isso e o resto da infraestrutura (renderização no servidor, roteamento, otimização), e no App Router a regra é de uma elegância direta: a estrutura de pastas dentro de `app/` define as rotas. Uma pasta vira um segmento da URL, e um arquivo especial chamado `page.tsx` dentro dela torna aquele segmento acessível. Outros arquivos têm papéis fixos: `layout.tsx` define a moldura compartilhada por todas as páginas abaixo dele (cabeçalho, rodapé, menu lateral) e não se recarrega quando você navega entre elas, `loading.tsx` mostra um estado de carregamento enquanto a página prepara os dados, `error.tsx` captura falhas e `not-found.tsx` trata páginas inexistentes. Pastas com colchetes, como `[slug]`, criam segmentos dinâmicos: o mesmo arquivo atende `/aulas/html` e `/aulas/css`, recebendo o valor como parâmetro. Pastas entre parênteses, como `(admin)`, são grupos de rotas: organizam o código e permitem layouts diferentes sem aparecer na URL. Para navegar entre páginas sem recarregar tudo, usa-se o componente `Link`, que faz a transição no cliente e pré-carrega a página de destino.
+
+**Aprofundamento tático:** Antes de criar uma pasta, desenhe a árvore de URLs do produto e só depois a de arquivos; a estrutura de `app/` deve espelhar a navegação que a pessoa enxerga. Coloque no `layout.tsx` raiz só o que é verdadeiramente global (fontes, metadados, cabeçalho) e use layouts aninhados para o que é específico de uma área. Em segmentos dinâmicos, trate sempre o caso em que o parâmetro não corresponde a nenhum dado, chamando `notFound()` em vez de renderizar uma página quebrada. Atenção a um detalhe de versão: nas versões recentes do Next.js, os parâmetros da rota chegam como uma Promise e precisam de `await`; confira a documentação da versão que você usa, porque esse tipo de contrato mudou entre versões.
+
+**Exemplo prático:** A própria Evolveacademy é um exemplo real dessa estrutura:
+```
+app/
+  layout.tsx                      -> moldura global
+  page.tsx                        -> home (/)
+  (admin)/dashboard/page.tsx      -> /dashboard, com layout do painel
+  (student)/meus-cursos/page.tsx  -> /meus-cursos
+  cursos/[course]/page.tsx        -> /cursos/marketing, /cursos/webdesign
+  cursos/[course]/aulas/[slug]/page.tsx -> /cursos/marketing/aulas/marketing-1-1
+```
+Um único arquivo `[course]/page.tsx` atende todos os cursos, e o `(admin)` ganha um layout próprio sem que "admin" apareça na URL. Foi essa estrutura que permitiu adicionar o segundo curso sem duplicar uma página.
+
+**Contraexemplo:** Criar uma pasta por curso (`cursos/marketing/page.tsx`, `cursos/webdesign/page.tsx`) com o mesmo código copiado, só trocando textos. Funciona com dois cursos e vira um problema com dez: cada correção precisa ser repetida em todas as cópias, e as cópias começam a divergir. A rota dinâmica resolve isso com um único arquivo e um parâmetro.
+
+**Erro comum:** Usar uma tag `<a href>` comum para navegar dentro do próprio site. Ela funciona, mas força o recarregamento completo da página e perde o pré-carregamento e a preservação de layout que o `Link` oferece. Para links externos, a tag comum é o certo; para links internos, use `Link`.
+
+**Exercício de fixação:** Crie um projeto Next.js com `npx create-next-app`, e implemente uma seção de blog com: uma página de listagem em `/blog`, uma rota dinâmica `/blog/[slug]` que chama `notFound()` para slugs inexistentes, e um layout aninhado só para `/blog`, com um menu lateral. Navegue entre as páginas e observe no navegador que o layout não é recarregado.
+
+**Para ir além:** Leia na documentação do Next.js (nextjs.org/docs) as páginas "Routing Fundamentals", "Layouts and Pages" e "Dynamic Routes", e pesquise "route groups" e "parallel routes" para ver os recursos além do básico.
+
+---
+
 ## 2.4 Server Components vs Client Components
+
+**Objetivo:** Decidir, para cada componente, se ele roda no servidor ou no navegador, mantendo no cliente apenas o que realmente precisa de interatividade.
+
+**Conceito central:** No App Router, todo componente é, por padrão, um Server Component: ele é executado no servidor, e o que chega ao navegador é o resultado já pronto, sem o código JavaScript do componente. Isso tem três consequências valiosas. O componente pode acessar o banco de dados e usar segredos diretamente, porque o código nunca sai do servidor; o navegador baixa menos JavaScript, o que melhora a velocidade; e o componente pode ser assíncrono, buscando seus próprios dados com `await`. O preço é que ele não pode ter estado, efeitos nem tratadores de evento, porque esses dependem do navegador. Quando um componente precisa disso (um botão que reage a um clique, um formulário com estado, o uso de `localStorage`), você o marca com a diretiva `'use client'` no topo do arquivo e ele passa a ser um Client Component, enviado ao navegador e hidratado para ganhar interatividade. A diretiva funciona como uma fronteira: tudo que ele importa também entra no pacote do cliente. A separação reflete uma ideia antiga da arquitetura web, a de manter no servidor o que é dado e segredo e levar ao cliente só o que é interação, agora expressa dentro do próprio React.
+
+**Aprofundamento tático:** A estratégia que funciona é empurrar a fronteira `'use client'` para as folhas da árvore. A página e o layout continuam sendo Server Components que buscam os dados; só o botão de "concluir aula" ou o campo de busca viram Client Components, pequenos e isolados. Os dados passam de servidor para cliente como props, e precisam ser serializáveis (textos, números, objetos simples; nunca funções nem instâncias de classe). Para evitar vazamento acidental, o pacote `server-only` faz o build falhar se um módulo com segredos for importado por um Client Component. E um critério simples de decisão: se o componente usa `useState`, `useEffect`, um evento como `onClick` ou uma API do navegador, ele é cliente; se só lê dados e devolve markup, ele é servidor.
+
+**Exemplo prático:**
+```tsx
+// app/cursos/[course]/aulas/[slug]/page.tsx  (Server Component)
+import { getLessonBySlug } from '@/lib/courses';
+import { BotaoConcluir } from './BotaoConcluir';
+
+export default async function Aula({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const aula = await getLessonBySlug(slug);
+  if (!aula) return <p>Aula não encontrada</p>;
+  return (
+    <article>
+      <h1>{aula.title}</h1>
+      <p>{aula.objetivo}</p>
+      <BotaoConcluir aulaId={aula.id} />
+    </article>
+  );
+}
+```
+```tsx
+// BotaoConcluir.tsx  (Client Component)
+'use client';
+import { useState } from 'react';
+
+export function BotaoConcluir({ aulaId }: { aulaId: string }) {
+  const [feito, setFeito] = useState(false);
+  return <button onClick={() => setFeito(true)}>{feito ? 'Concluída' : 'Marcar como concluída'}</button>;
+}
+```
+A busca no banco e o texto da aula ficam no servidor; só o pequeno botão, que precisa reagir ao clique, vai para o navegador. A chave do banco, que no projeto é a service role do Supabase, nunca é exposta.
+
+**Contraexemplo:** Colocar `'use client'` no topo da página inteira "só para funcionar" e buscar os dados dentro de um `useEffect`. A página inteira vira JavaScript no cliente, o conteúdo só aparece depois do carregamento e da requisição extra, e a lógica de acesso ao banco precisa de uma API intermediária só para existir. É escrever o mesmo código de antes do App Router, perdendo todas as vantagens dele.
+
+**Erro comum:** Importar um módulo que usa segredos (como o cliente do banco com chave de serviço) dentro de um Client Component. O código é empacotado e enviado ao navegador, e a chave pode acabar visível para qualquer visitante. A proteção é manter esses módulos usados apenas em arquivos de servidor e marcá-los com `server-only`.
+
+**Exercício de fixação:** Pegue uma página com uma lista de itens e um campo de busca. Faça a página buscar os dados como Server Component e isole o campo de busca num Client Component que filtra a lista recebida por props. Abra a aba Network do navegador e compare o tamanho do JavaScript carregado com uma versão em que a página inteira é `'use client'`.
+
+**Para ir além:** Leia na documentação do Next.js as páginas "Server and Client Components" e "Composition Patterns", e na do React a seção sobre Server Components, para entender a serialização de props e o padrão de passar Server Components como `children` de um Client Component.
+
+---
+
 ## 2.5 Tailwind e design tokens em código
+
+**Objetivo:** Estilizar com Tailwind CSS de forma sistemática, ancorando as classes em design tokens definidos num único lugar, em vez de valores soltos espalhados pelo código.
+
+**Conceito central:** Tailwind é um framework de CSS utilitário: em vez de escrever regras em um arquivo separado, você aplica classes pequenas, cada uma com uma única função (`p-4` para padding, `text-lg` para tamanho de fonte, `flex` para layout), direto no JSX. Isso incomoda no início, e Adam Wathan, criador do Tailwind, defendeu a abordagem no artigo "CSS Utility Classes and Separation of Concerns" (2017): o acoplamento entre HTML e CSS existe de qualquer jeito, e as classes utilitárias o tornam explícito, eliminam a dificuldade de nomear coisas e impedem que o CSS cresça sem controle, já que nenhuma mudança num lugar afeta outro. A segunda metade da ideia é o que faz o Tailwind funcionar em equipe: o arquivo `tailwind.config.ts` é onde você define os design tokens do projeto, aqueles valores nomeados que você viu em Web Design na aula de variáveis CSS e design tokens: a paleta de cores, a escala de espaçamento, os tamanhos de fonte. Cada classe utilitária é uma leitura desse sistema, então `bg-primary` sempre usa a cor que você definiu, e mudar a cor da marca é editar uma linha. O Tailwind também é mobile-first por padrão, o mesmo princípio da aula de responsividade: classes sem prefixo valem para tela pequena, e prefixos como `md:` e `lg:` acrescentam regras conforme a tela cresce.
+
+**Aprofundamento tático:** Defina os tokens da marca no `theme.extend` do config (cores semânticas como `primary` e `surface`, não nomes soltos como `azul2`), e evite valores arbitrários como `w-[437px]` ou `text-[13px]`, que contornam o sistema; se um valor se repete, ele merece virar token. Quando um conjunto de classes se repete, o remédio é extrair um componente React (`<Botao>`), não criar uma classe CSS com `@apply`: o componente reutiliza estrutura e estilo juntos, que é a forma de reuso natural do React. Nunca monte nomes de classe dinamicamente (`` `bg-${cor}-500` ``): o Tailwind lê o código procurando strings de classe completas e, se a string nunca aparece inteira, a classe não é gerada. Mapeie as variações em um objeto com os nomes completos. E mantenha estados de foco visíveis (`focus-visible:ring-2`), porque tirar o contorno de foco sem substituto quebra a navegação por teclado.
+
+**Exemplo prático:**
+```tsx
+const variantes = {
+  primario: 'bg-primary text-white hover:bg-primary/90',
+  secundario: 'border border-gray-300 text-gray-900 hover:bg-gray-50',
+} as const;
+
+export function Botao({
+  variante = 'primario',
+  ...props
+}: { variante?: keyof typeof variantes } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      className={`rounded-lg px-4 py-2 font-medium focus-visible:ring-2 focus-visible:ring-primary ${variantes[variante]}`}
+      {...props}
+    />
+  );
+}
+```
+O componente concentra o estilo uma única vez, as variações usam nomes de classe completos (que o Tailwind consegue ler), `primary` vem do token definido no config, e o foco de teclado continua visível.
+
+**Contraexemplo:** Um projeto em que cada tela usa cores em hexadecimal escritas à mão (`text-[#3b82f6]` aqui, `text-[#3a80f4]` ali), espaçamentos arbitrários e botões copiados com pequenas diferenças. É exatamente o problema de "sopa de valores" que o design system procura evitar: a marca muda de tom e ninguém sabe em quantos lugares mexer, e os botões nunca ficam iguais.
+
+**Erro comum:** Concatenar classes dinamicamente (`` `text-${erro ? 'red' : 'green'}-600` ``) e descobrir em produção que o estilo sumiu. O Tailwind gera só as classes que encontra escritas por inteiro no código; para estados variáveis, escreva as duas strings completas e escolha entre elas.
+
+**Exercício de fixação:** Defina no `tailwind.config.ts` três cores semânticas (`primary`, `surface`, `danger`) e use-as para construir um componente `Botao` com duas variações e um `Cartao`. Depois troque o valor de `primary` e confirme que todos os usos mudam sem tocar nos componentes. Por fim, ative a simulação de daltonismo do DevTools e verifique o contraste do botão.
+
+**Para ir além:** Leia a documentação do Tailwind sobre "Theme configuration" e "Reusing Styles", o artigo de Adam Wathan sobre classes utilitárias e o livro "Atomic Design", de Brad Frost, para conectar tokens e componentes.
+
+---
+
 ## 2.6 Renderização e cache: SSG, SSR e ISR *(aula avançada)*
+
+**Objetivo:** Escolher, para cada página, quando o HTML é gerado (no build, a cada requisição ou de tempos em tempos), e controlar o cache para equilibrar velocidade e atualidade dos dados.
+
+**Conceito central:** Toda página precisa, em algum momento, virar HTML. A pergunta é quando. No SSG (Static Site Generation), o HTML é gerado uma vez, no build, e servido pronto a todos; é o mais rápido e barato, e ideal para conteúdo que muda pouco. No SSR (Server-Side Rendering), o HTML é gerado no servidor a cada requisição; é o certo quando a página depende de quem pede (um painel pessoal) ou de dados que precisam estar sempre frescos, ao custo de mais trabalho por visita. No ISR (Incremental Static Regeneration), a página é estática, mas regenerada em segundo plano depois de um intervalo ou sob demanda, combinando a velocidade do estático com a atualização do dinâmico. O CSR (Client-Side Rendering) é o caso em que o navegador monta a tela com JavaScript depois de carregar. O artigo "Rendering on the Web", de Jason Miller e Addy Osmani, no web.dev, mapeia esses modelos e seus compromissos, e a lição é que não existe um vencedor universal: cada página tem a sua melhor escolha. No App Router, o Next.js trata uma rota como estática por padrão e a torna dinâmica quando ela usa algo que só existe por requisição, como `cookies()`, `headers()` ou `searchParams`. O desempenho dessa escolha aparece diretamente nas métricas de velocidade que você viu em Web Design, especialmente no tempo até o maior elemento visível.
+
+**Aprofundamento tático:** Classifique cada página com duas perguntas: o conteúdo é igual para todo mundo? E com que frequência muda? Conteúdo igual para todos que muda raramente (landing, página de curso, artigo) pede estático ou ISR; conteúdo pessoal (painel, carrinho) pede dinâmico. Para ISR, defina o intervalo com `revalidate` e, quando uma ação do sistema altera os dados (publicar uma aula, atualizar um preço), invalide o cache imediatamente com `revalidatePath` ou `revalidateTag`, em vez de esperar o intervalo. Um cuidado importante: os padrões de cache do Next.js mudaram entre versões, e o comportamento padrão de `fetch` e de rotas não é o mesmo em todas, então confirme na documentação da versão que o projeto usa em vez de assumir.
+
+**Exemplo prático:**
+```tsx
+// app/cursos/[course]/page.tsx -> página pública, igual para todos, muda pouco
+export const revalidate = 3600; // regenera no máximo a cada hora
+
+// app/(admin)/dashboard/page.tsx -> dados em tempo real do painel
+export const dynamic = 'force-dynamic';
+```
+```ts
+// após publicar ou editar uma aula, em uma Server Action ou rota de API:
+import { revalidatePath } from 'next/cache';
+revalidatePath('/cursos/marketing');
+```
+A página de curso é servida como arquivo estático rápido e se atualiza sozinha a cada hora, ou na hora, quando a edição chama `revalidatePath`. O painel administrativo, que mostra números do momento, é sempre gerado a cada requisição.
+
+**Contraexemplo:** Forçar todas as páginas como dinâmicas "para garantir que os dados estejam sempre frescos", inclusive uma landing que muda duas vezes por mês. O servidor refaz o mesmo trabalho milhares de vezes, o tempo de resposta sobe e a conta de infraestrutura também, sem nenhum ganho visível. O erro oposto é mais grave: colocar em cache uma resposta que contém dados pessoais, o que pode servir os dados de uma pessoa a outra.
+
+**Erro comum:** Salvar um dado e continuar vendo a versão antiga na página, porque ela estava em cache e ninguém a invalidou. Toda escrita que afeta uma página estática precisa vir acompanhada da invalidação correspondente, com `revalidatePath` ou `revalidateTag`; é um dos passos que mais se esquece quando a função de gravação é escrita antes de se pensar no cache.
+
+**Exercício de fixação:** Liste todas as páginas de um projeto seu (real ou fictício) e classifique cada uma como estática, ISR ou dinâmica, justificando com as duas perguntas da aula. Em seguida, implemente a página de listagem como ISR com `revalidate`, altere um dado e meça quanto tempo a atualização leva a aparecer, e depois adicione `revalidatePath` e meça de novo.
+
+**Para ir além:** Leia no web.dev o artigo "Rendering on the Web" e, na documentação do Next.js, as páginas sobre "Caching" e "Revalidating", prestando atenção às notas de versão sobre mudanças de comportamento padrão.
+
+---
+
 
 # Módulo 3 — Back-end e APIs
 
