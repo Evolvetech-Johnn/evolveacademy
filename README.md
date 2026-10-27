@@ -4,7 +4,7 @@ Plataforma de cursos online da **EvolveTech Solutions**. O primeiro curso public
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14 (App Router) + TypeScript + Tailwind CSS
+- **Frontend**: Next.js 16 (App Router) + TypeScript + Tailwind CSS
 - **Backend**: Next.js API Routes
 - **Database**: Supabase (Postgres)
 - **Hosting**: Vercel
