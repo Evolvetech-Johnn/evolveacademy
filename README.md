@@ -23,6 +23,11 @@ SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
 # Painel administrativo: sem estas duas variáveis ele fica fechado (senha 16+ e segredo 32+ caracteres)
 ADMIN_PASSWORD=senha-longa-com-16-ou-mais-caracteres
 ADMIN_SESSION_SECRET=segredo-aleatorio-com-32-ou-mais-caracteres
+
+# Opcionais
+SITE_URL=https://seu-dominio.com.br            # canonical/sitemap/Open Graph; lido NO BUILD (na Vercel, cai no domínio de produção)
+REVALIDATE_TOKEN=token-com-24-ou-mais-caracteres   # libera POST /api/revalidate (o seed chama depois de popular)
+REVALIDATE_URL=https://seu-dominio.com.br          # só para quem roda o seed
 ```
 
 ### 2. Instalar dependências
@@ -58,7 +63,11 @@ Acesse [http://localhost:3000](http://localhost:3000)
 - `/cursos/marketing` — landing de vendas do curso
 - `/cursos/marketing/aulas/[slug]` — aula, com conteúdo completo aberto para qualquer visitante
 - `/meus-cursos` — lista todos os módulos/aulas do curso
+- `/cursos/[course]/glossario` — glossário do curso (lido de `docs/curso-<slug>.md`)
 - `/dashboard`, `/cursos-admin`, `/settings` — painel administrativo
+- `/sitemap.xml`, `/robots.txt`, `/api/revalidate` (POST, com token)
+
+As páginas públicas (home, cursos, aulas) são estáticas e regeneradas a cada 1 hora (ISR). Depois de `npm run seed:course`, o seed chama `/api/revalidate` se `REVALIDATE_URL` e `REVALIDATE_TOKEN` estiverem no ambiente; sem eles a mudança aparece em até 1 hora. Um build sem as credenciais do banco (ex.: CI) funciona, mas gera a home e `meus-cursos` vazias: não publique esse build.
 
 Conteúdo de curso é modelado em `courses` → `modules` → `lessons` (ver `supabase/schema.sql` e `lib/types.ts`). Cada aula segue uma estrutura fixa: objetivo, conceito central, aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação e "para ir além" — populada pelo parser em `scripts/seedCourseMarketing.ts`.
 

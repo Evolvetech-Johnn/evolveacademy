@@ -105,6 +105,16 @@ function parseMarkdown(raw: string, courseSlug: string): ParsedModule[] {
   });
 }
 
+// Se REVALIDATE_URL (ex.: https://seu-dominio) e REVALIDATE_TOKEN estiverem no ambiente, pede ao site que
+// descarte o cache das páginas estáticas; sem eles, as páginas se atualizam sozinhas em até 1 hora.
+async function revalidateSite() {
+  const url = process.env.REVALIDATE_URL;
+  const token = process.env.REVALIDATE_TOKEN;
+  if (!url || !token) return console.log('Cache do site não invalidado (REVALIDATE_URL/REVALIDATE_TOKEN ausentes): atualiza em até 1 hora.');
+  const res = await fetch(`${url.replace(/\/$/, '')}/api/revalidate`, { method: 'POST', headers: { 'x-revalidate-token': token } });
+  console.log(res.ok ? 'Cache do site invalidado.' : `Falha ao invalidar o cache do site (HTTP ${res.status}).`);
+}
+
 async function seedCourse(courseSlug: CourseSlug) {
   const { supabase } = await import('../lib/supabase');
   const config = COURSES[courseSlug];
@@ -169,6 +179,7 @@ async function seedCourse(courseSlug: CourseSlug) {
     }
 
     console.log(`Curso ${courseSlug} populado com sucesso!`);
+    await revalidateSite();
   }
 }
 

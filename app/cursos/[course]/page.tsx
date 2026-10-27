@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
@@ -7,19 +9,34 @@ import ModuleAccordion from '../../../components/ModuleAccordion';
 import SocialProof from '../../../components/SocialProof';
 import Faq from '../../../components/Faq';
 import CourseCtaFinal from '../../../components/CourseCtaFinal';
-import { getCourseWithModules } from '../../../lib/courses';
+import JsonLd from '../../../components/JsonLd';
+import { getCourseWithModules, hasDb } from '../../../lib/courses';
 import { COURSE_CONTENT } from '../../../lib/courseContent';
+import { getGlossary } from '../../../lib/glossary';
+import { siteUrl } from '../../../lib/site';
 
-export const dynamic = 'force-dynamic';
+// Conteúdo estável: página estática, regenerada a cada hora (ou na hora, via /api/revalidate depois do seed).
+export const revalidate = 3600;
 
 interface CoursePageProps {
   params: Promise<{ course: string }>;
 }
 
-export async function generateMetadata({ params }: CoursePageProps) {
+export function generateStaticParams() {
+  // sem credenciais do banco (ex.: build de CI) nada é pré-renderizado; as páginas nascem sob demanda
+  return hasDb() ? Object.keys(COURSE_CONTENT).map((course) => ({ course })) : [];
+}
+
+export async function generateMetadata({ params }: CoursePageProps): Promise<Metadata> {
   const { course } = await params;
   const content = COURSE_CONTENT[course];
-  return content ? { title: content.metaTitle, description: content.metaDescription } : {};
+  if (!content) return {};
+  return {
+    title: { absolute: content.metaTitle },
+    description: content.metaDescription,
+    alternates: { canonical: `/cursos/${course}` },
+    openGraph: { title: content.metaTitle, description: content.metaDescription, type: 'website', url: `/cursos/${course}` },
+  };
 }
 
 export default async function CoursePage({ params }: CoursePageProps) {
@@ -33,10 +50,11 @@ export default async function CoursePage({ params }: CoursePageProps) {
   const { modules } = data;
   const firstLessonSlug =
     modules.flatMap((m) => m.lessons).find((l) => l.isFreePreview)?.slug ?? modules[0]?.lessons[0]?.slug ?? '';
+  const glossaryCount = getGlossary(course).length;
 
   const benefits = content.benefits.map(({ iconPath, title, description }) => ({
     icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={iconPath} />
       </svg>
     ),
@@ -46,8 +64,21 @@ export default async function CoursePage({ params }: CoursePageProps) {
 
   return (
     <div className="min-h-screen bg-surface">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Course',
+          name: data.course.title,
+          description: content.metaDescription,
+          url: `${siteUrl()}/cursos/${course}`,
+          inLanguage: 'pt-BR',
+          isAccessibleForFree: !data.course.price,
+          provider: { '@type': 'Organization', name: 'EvolveTech Solutions', url: siteUrl() },
+          hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
+        }}
+      />
       <Header />
-      <main>
+      <main id="conteudo" tabIndex={-1}>
         <CourseHero course={course} title={content.heroTitle} text={content.heroText} freeLessonSlug={firstLessonSlug} />
         <Benefits
           id="o-que-voce-aprende"
@@ -61,10 +92,28 @@ export default async function CoursePage({ params }: CoursePageProps) {
           hooks={content.moduleHooks}
           subtitle={content.modulesSubtitle}
         />
+        {glossaryCount > 0 && (
+          <section id="glossario" aria-labelledby="glossario-titulo" className="py-10 md:py-14">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 pl-6 sm:pl-8 md:pl-20">
+              <h2 id="glossario-titulo" className="text-2xl md:text-3xl font-bold text-base mb-3">
+                Glossário do curso
+              </h2>
+              <p className="text-text mb-4">
+                {glossaryCount} termos que aparecem ao longo das aulas, com definição curta para consulta rápida.
+              </p>
+              <Link
+                href={`/cursos/${course}/glossario`}
+                className="font-semibold text-accent-primary-strong hover:underline"
+              >
+                Abrir o glossário →
+              </Link>
+            </div>
+          </section>
+        )}
         <SocialProof authorities={content.authorities} text={content.trustText} />
         <Faq items={content.faq} />
+        <CourseCtaFinal course={course} title={content.ctaTitle} text={content.ctaText} freeLessonSlug={firstLessonSlug} />
       </main>
-      <CourseCtaFinal course={course} title={content.ctaTitle} text={content.ctaText} freeLessonSlug={firstLessonSlug} />
       <Footer />
     </div>
   );

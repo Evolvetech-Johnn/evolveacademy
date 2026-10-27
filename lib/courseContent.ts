@@ -1,6 +1,7 @@
 // Copy de landing por curso. O conteúdo das aulas vem do Supabase (seed de docs/*.md);
 // aqui só vive o texto de marketing das páginas.
 export interface CourseContent {
+  name: string;
   metaTitle: string;
   metaDescription: string;
   heroTitle: string;
@@ -33,6 +34,7 @@ const FAQ_TIME = {
 
 export const COURSE_CONTENT: Record<string, CourseContent> = {
   marketing: {
+    name: 'Marketing',
     metaTitle: 'Curso de Marketing: do Zero ao Avançado | Evolveacademy',
     metaDescription:
       '7 módulos, 42 aulas — os frameworks de Kotler, Cialdini, Ogilvy e Christensen aplicados em exercícios práticos para o marketing do seu negócio.',
@@ -97,6 +99,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
     ],
   },
   webdesign: {
+    name: 'Web Design',
     metaTitle: 'Curso de Web Design: do Zero ao Avançado | Evolveacademy',
     metaDescription:
       '7 módulos, 42 aulas — HTML semântico, CSS, UI/UX, JavaScript, performance e acessibilidade com frameworks consagrados e exercícios práticos.',
@@ -159,6 +162,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
     ],
   },
   fullstack: {
+    name: 'Full-Stack',
     metaTitle: 'Curso Full-Stack: do Zero ao Avançado | Evolveacademy',
     metaDescription:
       '7 módulos, 42 aulas — JavaScript, TypeScript, React, Next.js, APIs, banco de dados, segurança, testes e deploy com padrões consagrados e exercícios práticos.',

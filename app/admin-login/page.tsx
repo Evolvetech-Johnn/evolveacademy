@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { entrar } from './actions';
 
 export const metadata: Metadata = {
-  title: 'Acesso restrito | Evolveacademy',
+  title: 'Acesso restrito',
   robots: { index: false, follow: false },
 };
 
@@ -15,7 +15,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
   const { erro } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <form action={entrar} className="w-full max-w-sm p-6 sm:p-8 border border-gray-100 rounded-xl bg-surface space-y-4">
         <h1 className="text-2xl font-bold text-base">Acesso restrito</h1>
         <p className="text-text text-sm">Área administrativa da Evolveacademy.</p>

@@ -1,4 +1,6 @@
+import { cache } from 'react';
 import { supabase } from './supabase';
+import { log } from './log';
 import type { Course, CourseModule, Lesson } from './types';
 
 export interface PlainLesson {
@@ -35,7 +37,11 @@ export interface LessonDetail {
   isFreePreview: boolean;
 }
 
-function toPlainLesson(lesson: Lesson): PlainLesson {
+// Só as colunas que a lista de módulos usa; o texto das aulas (8 campos grandes) fica de fora.
+const LESSON_LIST_COLUMNS = 'id, module_id, position, slug, title, is_free_preview';
+type LessonListRow = Pick<Lesson, 'id' | 'module_id' | 'position' | 'slug' | 'title' | 'is_free_preview'>;
+
+function toPlainLesson(lesson: LessonListRow): PlainLesson {
   return {
     _id: lesson.id,
     moduleId: lesson.module_id,
@@ -66,92 +72,63 @@ function toLessonDetail(lesson: Lesson): LessonDetail {
   };
 }
 
-export async function getCourseWithModules(courseSlug: string): Promise<{
-  course: Course;
-  modules: PlainModule[];
-} | null> {
-  // maybeSingle: "curso não existe" volta como null; falha de banco vira erro (não um 404 enganoso)
-  const { data: course, error: courseError } = await supabase
-    .from('courses')
-    .select('*')
-    .eq('slug', courseSlug)
-    .eq('is_published', true)
-    .maybeSingle<Course>();
-  if (courseError) throw courseError;
-  if (!course) return null;
-
-  const [{ data: modules, error: modulesError }, { data: lessons, error: lessonsError }] = await Promise.all([
-    supabase.from('modules').select('*').eq('course_id', course.id).order('position').returns<CourseModule[]>(),
-    supabase.from('lessons').select('*').eq('course_id', course.id).order('position').returns<Lesson[]>(),
-  ]);
-  if (modulesError) throw modulesError;
-  if (lessonsError) throw lessonsError;
-
-  const plainModules: PlainModule[] = (modules ?? []).map((mod) => ({
-    _id: mod.id,
-    order: mod.position,
-    title: mod.title,
-    lessons: (lessons ?? []).filter((lesson) => lesson.module_id === mod.id).map(toPlainLesson),
-  }));
-
-  return { course, modules: plainModules };
+/** Há credenciais do banco no ambiente? Sem elas (ex.: build de CI) as páginas não pré-renderizam do banco. */
+export function hasDb(): boolean {
+  return !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
-export async function getLessonBySlug(slug: string): Promise<LessonDetail | null> {
+// Falha de banco é erro (500 + log), nunca "não encontrado".
+function fail(op: string, error: { message?: string }): never {
+  log('error', 'db.falha', { op, mensagem: error.message ?? String(error) });
+  throw error;
+}
+
+// cache() do React: a mesma chamada na mesma renderização (página + generateMetadata) vai ao banco uma vez só.
+export const getCourseWithModules = cache(
+  async (
+    courseSlug: string
+  ): Promise<{
+    course: Course;
+    modules: PlainModule[];
+  } | null> => {
+    // maybeSingle: "curso não existe" volta como null; falha de banco vira erro (não um 404 enganoso)
+    const { data: course, error: courseError } = await supabase
+      .from('courses')
+      .select('*')
+      .eq('slug', courseSlug)
+      .eq('is_published', true)
+      .maybeSingle<Course>();
+    if (courseError) fail('courses.porSlug', courseError);
+    if (!course) return null;
+
+    const [{ data: modules, error: modulesError }, { data: lessons, error: lessonsError }] = await Promise.all([
+      supabase.from('modules').select('*').eq('course_id', course.id).order('position').returns<CourseModule[]>(),
+      supabase
+        .from('lessons')
+        .select(LESSON_LIST_COLUMNS)
+        .eq('course_id', course.id)
+        .order('position')
+        .returns<LessonListRow[]>(),
+    ]);
+    if (modulesError) fail('modules.porCurso', modulesError);
+    if (lessonsError) fail('lessons.porCurso', lessonsError);
+
+    const plainModules: PlainModule[] = (modules ?? []).map((mod) => ({
+      _id: mod.id,
+      order: mod.position,
+      title: mod.title,
+      lessons: (lessons ?? []).filter((lesson) => lesson.module_id === mod.id).map(toPlainLesson),
+    }));
+
+    return { course, modules: plainModules };
+  }
+);
+
+export const getLessonBySlug = cache(async (slug: string): Promise<LessonDetail | null> => {
   const { data: lesson, error } = await supabase.from('lessons').select('*').eq('slug', slug).maybeSingle<Lesson>();
-  if (error) throw error;
+  if (error) fail('lessons.porSlug', error);
   return lesson ? toLessonDetail(lesson) : null;
-}
-
-export interface LessonNavLink {
-  slug: string;
-  title: string;
-}
-
-export interface LessonProgress {
-  moduleTitle: string;
-  moduleOrder: number;
-  totalModules: number;
-  positionInModule: number;
-  totalInModule: number;
-  positionInCourse: number;
-  totalInCourse: number;
-}
-
-export async function getLessonNavigation(
-  courseSlug: string,
-  currentSlug: string
-): Promise<{ prev: LessonNavLink | null; next: LessonNavLink | null; progress: LessonProgress | null }> {
-  const data = await getCourseWithModules(courseSlug);
-  if (!data) return { prev: null, next: null, progress: null };
-
-  const sequence = data.modules.flatMap((mod) => mod.lessons);
-  const currentIndex = sequence.findIndex((lesson) => lesson.slug === currentSlug);
-  if (currentIndex === -1) return { prev: null, next: null, progress: null };
-
-  const prevLesson = sequence[currentIndex - 1];
-  const nextLesson = sequence[currentIndex + 1];
-  const currentModule = data.modules.find((mod) => mod._id === sequence[currentIndex].moduleId) ?? null;
-  const positionInModule = currentModule
-    ? currentModule.lessons.findIndex((lesson) => lesson.slug === currentSlug) + 1
-    : 0;
-
-  return {
-    prev: prevLesson ? { slug: prevLesson.slug, title: prevLesson.title } : null,
-    next: nextLesson ? { slug: nextLesson.slug, title: nextLesson.title } : null,
-    progress: currentModule
-      ? {
-          moduleTitle: currentModule.title,
-          moduleOrder: currentModule.order,
-          totalModules: data.modules.length,
-          positionInModule,
-          totalInModule: currentModule.lessons.length,
-          positionInCourse: currentIndex + 1,
-          totalInCourse: sequence.length,
-        }
-      : null,
-  };
-}
+});
 
 /**
  * ponytail: acesso liberado automaticamente para qualquer usuário logado até o
@@ -161,7 +138,7 @@ export async function ensureEnrollment(userId: string, courseId: string): Promis
   const { error } = await supabase
     .from('enrollments')
     .upsert({ user_id: userId, course_id: courseId, status: 'active' }, { onConflict: 'user_id,course_id' });
-  if (error) throw error;
+  if (error) fail('enrollments.upsert', error);
 }
 
 export async function hasActiveEnrollment(userId: string, courseId: string): Promise<boolean> {
@@ -172,6 +149,6 @@ export async function hasActiveEnrollment(userId: string, courseId: string): Pro
     .eq('course_id', courseId)
     .eq('status', 'active')
     .maybeSingle();
-  if (error) throw error;
+  if (error) fail('enrollments.ativa', error);
   return !!data;
 }

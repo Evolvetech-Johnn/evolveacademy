@@ -4,9 +4,12 @@ import Benefits from '../components/Benefits';
 import FeaturedCourses from '../components/FeaturedCourses';
 import Footer from '../components/Footer';
 import { supabase } from '../lib/supabase';
+import { hasDb } from '../lib/courses';
+import { log } from '../lib/log';
 import type { Course } from '../lib/types';
 
-export const dynamic = 'force-dynamic';
+// Home estática, regenerada a cada hora (ou na hora, via /api/revalidate depois do seed).
+export const revalidate = 3600;
 
 const platformBenefits = [
   {
@@ -39,11 +42,16 @@ const platformBenefits = [
 ];
 
 async function getPublishedCourses(): Promise<Pick<Course, 'slug' | 'title' | 'description'>[]> {
-  const { data } = await supabase
+  if (!hasDb()) return []; // sem credenciais (ex.: build de CI) a vitrine sai vazia, nunca é publicada assim
+  const { data, error } = await supabase
     .from('courses')
     .select('slug, title, description')
     .eq('is_published', true)
     .order('created_at');
+  if (error) {
+    log('error', 'db.falha', { op: 'courses.publicados', mensagem: error.message });
+    throw error;
+  }
   return data ?? [];
 }
 
@@ -53,7 +61,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-surface">
       <Header />
-      <main>
+      <main id="conteudo" tabIndex={-1}>
         <Hero />
         <Benefits
           id="beneficios"

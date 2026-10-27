@@ -28,6 +28,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // a página de glossário lê docs/curso-*.md; garante os arquivos no pacote de qualquer rota que o use
+  outputFileTracingIncludes: { '/cursos/[course]/glossario': ['./docs/curso-*.md'] },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },
