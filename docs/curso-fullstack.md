@@ -2,8 +2,6 @@
 
 7 módulos · 42 aulas · glossário de 27 termos. Cada aula: objetivo, conceito central (com framework consagrado), aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação, para ir além.
 
-> EM CONSTRUÇÃO: módulos e glossário escritos (Fases 1–8); falta a verificação final (Fase 9), conforme docs/plano-curso-fullstack.md.
-
 ---
 
 # Módulo 1 — Fundamentos de programação e do ambiente

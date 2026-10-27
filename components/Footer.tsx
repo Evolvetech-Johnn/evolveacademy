@@ -27,6 +27,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li><Link href="/cursos/marketing" className="hover:text-white transition-colors">Marketing do Zero ao Avançado</Link></li>
               <li><Link href="/cursos/webdesign" className="hover:text-white transition-colors">Web Design do Zero ao Avançado</Link></li>
+              <li><Link href="/cursos/fullstack" className="hover:text-white transition-colors">Full-Stack do Zero ao Avançado</Link></li>
             </ul>
           </motion.div>
           <motion.div variants={itemVariants}>
