@@ -1,8 +1,8 @@
 # Curso de desenvolvimento web full-stack: do zero ao avançado
 
-7 módulos · 42 aulas · glossário de ~27 termos. Cada aula: objetivo, conceito central (com framework consagrado), aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação, para ir além.
+7 módulos · 42 aulas · glossário de 27 termos. Cada aula: objetivo, conceito central (com framework consagrado), aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação, para ir além.
 
-> EM CONSTRUÇÃO: os 7 módulos estão escritos (Fases 1–7); falta o glossário (Fase 8) e a verificação final (Fase 9), conforme docs/plano-curso-fullstack.md.
+> EM CONSTRUÇÃO: módulos e glossário escritos (Fases 1–8); falta a verificação final (Fase 9), conforme docs/plano-curso-fullstack.md.
 
 ---
 
@@ -1605,4 +1605,30 @@ Cada valor PERT segue `(O + 4M + P) / 6`. Por exemplo, para o checkout: `(3 + 4�
 
 # Glossário
 
-(a escrever na Fase 8)
+1. **Full-stack** — Capacidade de acompanhar uma funcionalidade por todas as camadas (tela, servidor, dados e publicação), com profundidade em uma área e largura funcional nas demais.
+2. **Event loop** — Mecanismo que permite ao JavaScript, de execução única, atender tarefas lentas (rede, banco, disco) sem travar: a tarefa é delegada e o retorno entra numa fila.
+3. **Promise** — Objeto que representa um resultado que ainda não existe, e que depois é cumprido com um valor ou rejeitado com um erro; `async/await` é a sintaxe que o torna legível.
+4. **Tipagem estática** — Verificação do formato dos dados em tempo de compilação (como faz o TypeScript); os tipos são apagados na execução, então dado externo ainda precisa ser validado.
+5. **Hook** — Função do React, de nome começando em `use` (como `useState`), que dá estado e efeitos a um componente e só pode ser chamada no nível superior de componentes ou de outros hooks.
+6. **Server Component** — Componente executado no servidor, padrão do App Router, que pode acessar banco e segredos e não envia seu código JavaScript ao navegador.
+7. **Client Component** — Componente marcado com `'use client'`, enviado ao navegador para ter estado, efeitos e eventos; deve ficar o mais perto possível das folhas da árvore.
+8. **App Router** — Sistema de rotas do Next.js em que a estrutura de pastas dentro de `app/` define as URLs, com arquivos especiais como `page`, `layout`, `loading` e `error`.
+9. **SSG, SSR e ISR** — Estratégias de geração de HTML: estática no build, no servidor a cada requisição, ou estática com regeneração periódica ou sob demanda.
+10. **Route Handler** — Arquivo `route.ts` do Next.js que exporta funções com o nome de métodos HTTP e responde a pedidos de API usando os padrões `Request` e `Response`.
+11. **Server Action** — Função assíncrona marcada com `'use server'`, chamada por formulários ou componentes, que roda no servidor e, por baixo, é um endpoint público que exige validação e autorização.
+12. **Idempotência** — Propriedade de uma operação que, repetida, produz o mesmo efeito de executá-la uma vez; essencial para pagamentos, webhooks e retentativas.
+13. **Webhook** — Chamada HTTP que um serviço externo faz ao seu sistema quando um evento ocorre; exige verificação de assinatura, deduplicação e resposta rápida.
+14. **HMAC** — Código de autenticação calculado com uma chave secreta compartilhada sobre o corpo da mensagem, usado para provar a origem e a integridade de um webhook.
+15. **Chave estrangeira** — Coluna que referencia a chave primária de outra tabela e faz o banco garantir a existência do registro relacionado; no Postgres, não ganha índice automático.
+16. **Normalização** — Organização das tabelas para que cada fato seja guardado uma única vez, de modo que corrigir um dado exija alterar um só lugar.
+17. **Migration** — Arquivo versionado e numerado que descreve uma mudança no esquema do banco, aplicado em ordem em cada ambiente.
+18. **Índice** — Estrutura auxiliar (por padrão, uma B-tree) que acelera a busca por uma coluna ao custo de espaço e de escritas mais lentas; confirmado com `EXPLAIN ANALYZE`.
+19. **N+1** — Padrão em que uma consulta lista N itens e depois uma consulta adicional é feita para cada um; corrige-se buscando tudo de uma vez.
+20. **Row Level Security (RLS)** — Recurso do Postgres que avalia políticas linha a linha em cada consulta; com RLS ativo e sem políticas, o acesso é negado por padrão.
+21. **BOLA** — Broken Object Level Authorization: falha em que o servidor entrega um objeto sem conferir se pertence a quem pediu; primeiro risco da lista de segurança de APIs do OWASP.
+22. **JWT** — JSON Web Token: token assinado que carrega dados no próprio corpo, verificável sem consulta ao banco, mas difícil de revogar antes de expirar e legível por quem o possui.
+23. **LGPD** — Lei Geral de Proteção de Dados (Lei nº 13.709/2018), que regula a coleta e o uso de dados pessoais no Brasil e pede minimização, finalidade, segurança e atendimento aos direitos do titular.
+24. **Rate limiting** — Limite de requisições por chave (IP, usuário) numa janela de tempo, com resposta 429 e `Retry-After`; o contador precisa de armazenamento compartilhado em ambientes serverless.
+25. **Pirâmide de testes** — Modelo que recomenda muitos testes de unidade, alguns de integração e poucos de ponta a ponta, equilibrando velocidade, confiança e manutenção.
+26. **CI/CD** — Integração e entrega contínuas: esteira automática que instala, verifica, constrói e publica cada mudança, com deploys de preview e reversão rápida.
+27. **Monólito modular** — Aplicação única dividida em módulos de negócio com fronteiras verificadas (interface pública, dados próprios), que facilita evoluir ou extrair serviços depois.

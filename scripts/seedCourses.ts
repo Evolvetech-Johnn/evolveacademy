@@ -21,7 +21,7 @@ const COURSES = {
     md: 'curso-fullstack.md',
     title: 'Curso de Desenvolvimento Web Full-Stack: do Zero ao Avançado',
     description:
-      '7 módulos, 42 aulas e glossário — de JavaScript e TypeScript a React/Next.js, APIs, banco de dados, autenticação, pagamentos, testes e deploy, com padrões consagrados aplicados a exemplos reais.',
+      '7 módulos, 42 aulas e glossário de 27 termos — de JavaScript e TypeScript a React/Next.js, APIs, banco de dados, autenticação, pagamentos, testes e deploy, com padrões consagrados aplicados a exemplos reais.',
   },
 } as const;
 

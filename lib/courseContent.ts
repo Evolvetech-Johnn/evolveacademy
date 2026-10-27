@@ -159,7 +159,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
     ],
   },
   fullstack: {
-    metaTitle: 'Curso de Desenvolvimento Web Full-Stack: do Zero ao Avançado | Evolveacademy',
+    metaTitle: 'Curso Full-Stack: do Zero ao Avançado | Evolveacademy',
     metaDescription:
       '7 módulos, 42 aulas — JavaScript, TypeScript, React, Next.js, APIs, banco de dados, segurança, testes e deploy com padrões consagrados e exercícios práticos.',
     heroTitle: 'Full-stack não é saber de tudo. É saber construir, proteger e publicar um produto que funciona.',
@@ -207,9 +207,14 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
       'O curso não inventa teoria nova — organiza, num sistema único, os padrões e práticas que sustentam o desenvolvimento profissional de software web há anos. Cada aula segue a mesma estrutura: conceito central com a fonte original, aprofundamento tático, exemplo prático, contraexemplo real, erro comum e exercício de fixação.',
     faq: [
       {
-        question: 'Preciso saber programar antes?',
+        question: 'Preciso saber programar ou ter feito o curso de Web Design antes?',
         answer:
-          'O ideal é ter noções de HTML, CSS e JavaScript, como no curso de Web Design. O Módulo 1 nivela JavaScript moderno, TypeScript e ferramentas antes de qualquer aula de servidor ou banco.',
+          'Noções de HTML, CSS e JavaScript ajudam bastante, e o curso de Web Design cobre isso. O Módulo 1 nivela JavaScript moderno, TypeScript e ferramentas antes de qualquer aula de servidor ou banco. Se você nunca escreveu uma linha de código, comece pelo Web Design.',
+      },
+      {
+        question: 'Preciso usar Next.js e Supabase, ou serve para outra stack?',
+        answer:
+          'Os exemplos usam Next.js, TypeScript e Postgres com Supabase, a mesma stack da própria plataforma. Os conceitos (HTTP, SQL, autenticação, validação, testes, deploy) valem em qualquer stack, e cada aula indica a fonte oficial para você ir além.',
       },
       {
         question: 'Preciso pagar por alguma ferramenta?',
