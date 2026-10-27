@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import LessonText from '@/components/LessonText';
 import { getLessonBySlug, getLessonNavigation } from '@/lib/courses';
 import { COURSE_CONTENT } from '@/lib/courseContent';
 
@@ -67,7 +68,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
           {contentFields.map(({ key, label }) => (
             <div key={key}>
               <h2 className="text-sm sm:text-lg font-semibold text-accent-secondary mb-2">{label}</h2>
-              <p className="text-text whitespace-pre-line leading-relaxed text-justify">{String(lesson[key])}</p>
+              <LessonText text={String(lesson[key])} />
             </div>
           ))}
         </div>
