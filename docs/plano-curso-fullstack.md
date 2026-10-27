@@ -1,6 +1,6 @@
 # Plano do 3º curso: Desenvolvimento Web Full-Stack (slug `fullstack`)
 
-Status: rascunho para aprovação · Autor: Claude Code · Data: 2026-10-27
+Status: concluído (Fases 0 a 9 executadas; correções e plano de qualidade em docs/auditoria-curso-fullstack.md) · Autor: Claude Code · Data: 2026-10-27
 
 ## Primary goal
 
