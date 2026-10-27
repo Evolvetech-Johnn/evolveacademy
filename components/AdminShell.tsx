@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { sair } from '@/app/admin-login/actions';
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: 'home' },
@@ -30,9 +31,9 @@ const icons = {
   ),
 };
 
-// ponytail: fase inicial de testes, painel aberto sem autenticação —
-// reintroduzir o gate de sessão aqui quando o login voltar.
-export default function AdminLayout({ children }: { children: ReactNode }) {
+// Casca visual do painel (client). O gate de sessão fica em app/(admin)/layout.tsx
+// e em cada página/API, via lib/adminAuth.ts.
+export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -65,6 +66,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
+
+          <form action={sair} className="p-2 md:p-4 border-t border-gray-100">
+            <button
+              type="submit"
+              className="w-full text-left px-3 md:px-4 py-2.5 md:py-3 rounded-lg text-sm md:text-base text-text hover:bg-gray-50"
+            >
+              Sair
+            </button>
+          </form>
         </aside>
 
         <main className="flex-1 min-w-0 md:overflow-auto">

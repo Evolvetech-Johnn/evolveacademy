@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import type { Course } from '@/lib/types';
+import { isAdmin } from '@/lib/adminAuth';
 
-// ponytail: fase inicial de testes, sem autenticação — reintroduzir o gate de
-// sessão aqui quando o login voltar.
 export async function GET() {
+  if (!(await isAdmin())) {
+    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+  }
+
   try {
     const [courseCount, moduleCount, lessonCount, enrollmentCount, { data: courses }] = await Promise.all([
       supabase.from('courses').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),

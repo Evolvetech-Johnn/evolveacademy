@@ -19,6 +19,10 @@ Crie um arquivo `.env.local` na raiz do projeto:
 # Supabase (Project Settings → API — use a service role key, nunca a anon key, em variável server-only)
 SUPABASE_URL=https://<seu-projeto>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
+
+# Painel administrativo: sem estas duas variáveis ele fica fechado (senha 16+ e segredo 32+ caracteres)
+ADMIN_PASSWORD=senha-longa-com-16-ou-mais-caracteres
+ADMIN_SESSION_SECRET=segredo-aleatorio-com-32-ou-mais-caracteres
 ```
 
 ### 2. Instalar dependências
@@ -58,7 +62,7 @@ Acesse [http://localhost:3000](http://localhost:3000)
 
 Conteúdo de curso é modelado em `courses` → `modules` → `lessons` (ver `supabase/schema.sql` e `lib/types.ts`). Cada aula segue uma estrutura fixa: objetivo, conceito central, aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação e "para ir além" — populada pelo parser em `scripts/seedCourseMarketing.ts`.
 
-**Fase inicial de testes: sem pagamento, sem login, acesso aberto a qualquer visitante.** O sistema de autenticação (NextAuth) foi removido por completo — `/dashboard`, `/cursos-admin` e `/settings` também estão abertos. Se/quando o produto passar a ser pago, será necessário reintroduzir auth e o gate de matrícula (`Enrollment`) que ainda existe em `lib/courses.ts` (`ensureEnrollment`/`hasActiveEnrollment`), além de proteger o painel administrativo.
+**Fase inicial de testes: sem pagamento, sem login, acesso aberto a qualquer visitante.** O sistema de autenticação (NextAuth) foi removido por completo — o conteúdo dos cursos é público. O painel (`/dashboard`, `/cursos-admin`, `/settings`, `/api/dashboard`) é protegido por senha única (`ADMIN_PASSWORD`) e cookie de sessão assinado (`lib/adminAuth.ts`, login em `/admin-login`); sem as variáveis `ADMIN_*` ele fica fechado. Se/quando o produto passar a ser pago, será necessário reintroduzir auth de alunos e o gate de matrícula (`Enrollment`) que ainda existe em `lib/courses.ts` (`ensureEnrollment`/`hasActiveEnrollment`).
 
 ## Estrutura do Projeto
 
@@ -94,7 +98,7 @@ evolveacademy/
 
 ## Deploy na Vercel
 
-Configurar no dashboard da Vercel as mesmas env vars do `.env.local`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Rodar `npm run build` localmente antes do deploy para garantir que compila sem erros.
+Configurar no dashboard da Vercel as mesmas env vars do `.env.local`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`. Rodar `npm run build` localmente antes do deploy para garantir que compila sem erros.
 
 ## Roadmap
 

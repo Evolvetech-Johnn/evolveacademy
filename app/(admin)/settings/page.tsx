@@ -1,4 +1,7 @@
-export default function SettingsPage() {
+import { requireAdmin } from '@/lib/adminAuth';
+
+export default async function SettingsPage() {
+  await requireAdmin();
   return (
     <div>
       <h1 className="text-3xl font-bold text-base mb-8">Configurações</h1>

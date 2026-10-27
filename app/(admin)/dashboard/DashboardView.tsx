@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface DashboardData {
   metrics: {
@@ -19,7 +20,8 @@ interface DashboardData {
   }[];
 }
 
-export default function DashboardPage() {
+export default function DashboardView() {
+  const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,6 +29,10 @@ export default function DashboardPage() {
     const fetchData = async () => {
       try {
         const res = await fetch('/api/dashboard');
+        if (res.status === 401) {
+          router.replace('/admin-login'); // sessão expirada
+          return;
+        }
         const result = await res.json();
         setData(result);
       } catch (error) {
@@ -36,7 +42,7 @@ export default function DashboardPage() {
       }
     };
     fetchData();
-  }, []);
+  }, [router]);
 
   if (loading) {
     return (
