@@ -436,11 +436,260 @@ A página de curso é servida como arquivo estático rápido e se atualiza sozin
 # Módulo 3 — Back-end e APIs
 
 ## 3.1 HTTP, REST e códigos de status
+
+**Objetivo:** Ler e desenhar conversas HTTP com precisão: escolher o método certo, devolver o código de status que descreve o que realmente aconteceu e entender o que REST significa de verdade.
+
+**Conceito central:** Toda comunicação entre navegador e servidor é uma troca de mensagens HTTP: um pedido (request), com método, URL, cabeçalhos e, às vezes, corpo, e uma resposta (response), com código de status, cabeçalhos e corpo. O protocolo é sem estado: cada pedido chega ao servidor sem memória do anterior, e é por isso que existem cookies e tokens para carregar identidade de um pedido ao outro. O método diz a intenção: GET lê, POST cria ou executa uma ação, PUT substitui, PATCH altera parcialmente, DELETE remove. A especificação RFC 9110 (HTTP Semantics) define duas propriedades que importam muito no dia a dia: um método é seguro se não altera nada no servidor (GET), e é idempotente se repetir o mesmo pedido produz o mesmo efeito de executá-lo uma vez (GET, PUT e DELETE são; POST não é). O código de status é um contrato com quem consome: a família 2xx indica sucesso, 3xx redirecionamento, 4xx erro de quem pediu e 5xx erro do servidor. REST, por sua vez, vem da tese de doutorado de Roy Fielding (2000) e descreve um estilo arquitetural, com restrições como cliente-servidor, ausência de estado, cache e interface uniforme, em que tudo é um recurso identificado por uma URL. O Richardson Maturity Model, comentado por Martin Fowler, é útil porque mostra que a maioria das "APIs REST" do mercado é, na prática, uma API de recursos sobre HTTP, e isso é suficiente para quase todo produto.
+
+**Aprofundamento tático:** Decore um conjunto pequeno de códigos e use-os com disciplina: 200 (deu certo), 201 (criado), 204 (deu certo, sem corpo), 400 (pedido malformado), 401 (não autenticado: não sei quem você é), 403 (autenticado, mas sem permissão), 404 (não existe), 409 (conflito, como um e-mail já cadastrado), 422 (entendi o formato, mas os dados são inválidos), 429 (muitos pedidos) e 500 (erro inesperado do servidor). A confusão mais frequente é entre 401 e 403, e a distinção ajuda o cliente a decidir o que fazer: no primeiro caso, pedir login; no segundo, avisar que não há acesso. Modele as URLs como substantivos no plural (`/cursos`, `/cursos/42/aulas`) e deixe o verbo para o método HTTP, em vez de `/criarCurso` e `/deletarAula`.
+
+**Exemplo prático:** Qualquer pedido pode ser inspecionado no terminal com `curl -i`, que mostra cabeçalhos e status:
+```bash
+curl -i -X POST https://exemplo.com/api/matriculas \
+  -H "Content-Type: application/json" \
+  -d '{"cursoId":"marketing"}'
+```
+A resposta de uma criação bem-sucedida deveria começar com `HTTP/1.1 201 Created`, enquanto um e-mail duplicado devolveria `409 Conflict` com uma mensagem explicando o motivo. O cliente decide o que fazer olhando apenas o número, sem precisar interpretar o texto da mensagem.
+
+**Contraexemplo:** APIs que respondem sempre `200 OK` e colocam no corpo `{"erro": true, "mensagem": "..."}`. Para o cliente, para os logs e para as ferramentas de monitoramento, tudo parece sucesso; os alertas de taxa de erro nunca disparam e cada consumidor precisa inventar sua própria forma de detectar falhas. O status existe exatamente para evitar isso.
+
+**Erro comum:** Usar GET para ações que alteram dados (`GET /api/deletar?id=7`). Como GET é considerado seguro, navegadores, extensões de pré-carregamento e robôs de busca podem disparar o pedido sem ninguém clicar, e um simples rastreamento da página pode apagar registros. Tudo que altera estado deve usar POST, PUT, PATCH ou DELETE.
+
+**Exercício de fixação:** Escolha um site que use API aberta (a de CEP ViaCEP, por exemplo) e, com `curl -i`, faça um pedido válido e um inválido. Anote o código de status e os cabeçalhos de cada resposta, e escreva, para o caso inválido, qual código você escolheria para cada erro possível (formato errado, não encontrado, limite excedido) e por quê.
+
+**Para ir além:** Leia a RFC 9110 (seção sobre métodos e semântica de status), o capítulo 5 da tese de Roy Fielding e o artigo "Richardson Maturity Model" no site de Martin Fowler.
+
+---
+
 ## 3.2 Route Handlers
+
+**Objetivo:** Criar endpoints HTTP no Next.js com Route Handlers, mantendo o arquivo da rota fino e a lógica de negócio em funções separadas.
+
+**Conceito central:** O Next.js permite que o mesmo projeto que renderiza páginas também responda a pedidos de API, sem um servidor separado. Isso é feito com os Route Handlers: um arquivo chamado `route.ts` dentro de uma pasta de `app/` que exporta funções com o nome do método HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`). Cada função recebe um objeto `Request` e devolve um `Response`, e aqui há uma boa notícia: esses dois objetos seguem os padrões web (os mesmos do `fetch`), então o que você aprende serve também em outros ambientes e não é uma API exclusiva do framework. Para ler o corpo de um pedido, usa-se `await request.json()`; para responder, `Response.json(dados, { status: 201 })`. A URL do endpoint segue a mesma regra de pastas das páginas, então `app/api/dashboard/route.ts`, que já existe neste projeto, responde em `/api/dashboard`. A recomendação que organiza tudo isso vem da separação em camadas que você viu na aula 1.1: o Route Handler pertence à camada de apresentação da API, o seu trabalho é traduzir HTTP em chamadas de função e de volta, e a regra de negócio vive em funções comuns, testáveis sem precisar de um servidor HTTP.
+
+**Aprofundamento tático:** Um handler saudável faz quatro coisas, nessa ordem: lê e valida a entrada, verifica quem está pedindo e se tem permissão, chama uma função de negócio e traduz o resultado em um status e um corpo. Tudo que for mais que isso (consulta ao banco, cálculo, envio de e-mail) deve morar em módulos como `lib/courses.ts`, que o projeto já usa para buscar cursos. Isso permite reaproveitar a mesma função numa página, numa Server Action e num teste. Use sempre o código de status certo, conforme a aula anterior, e devolva erros num formato consistente. Atenção também ao comportamento de cache: dependendo da versão do Next.js, handlers `GET` podem ser tratados como estáticos quando não leem nada da requisição, então confira a documentação para o seu caso.
+
+**Exemplo prático:**
+```ts
+// app/api/matriculas/route.ts
+import { matricular } from '@/lib/courses';
+
+export async function POST(request: Request) {
+  let corpo: unknown;
+  try {
+    corpo = await request.json();
+  } catch {
+    return Response.json({ erro: 'JSON inválido' }, { status: 400 });
+  }
+
+  const cursoId = (corpo as { cursoId?: unknown })?.cursoId;
+  if (typeof cursoId !== 'string') {
+    return Response.json({ erro: 'cursoId é obrigatório' }, { status: 422 });
+  }
+
+  const matricula = await matricular(cursoId);
+  return Response.json(matricula, { status: 201 });
+}
+```
+O handler só traduz: trata JSON quebrado, confere o campo, chama `matricular` (que vive em `lib/` e pode ser testada sozinha) e devolve 201. Na próxima aula, a verificação manual de `cursoId` será substituída por um esquema de validação.
+
+**Contraexemplo:** Um handler de 150 linhas com a consulta SQL escrita no meio, a validação feita em `if` encadeados, o cálculo de preço e o disparo de e-mail, tudo junto. Para testar uma única regra é preciso simular um pedido HTTP completo, e a mesma lógica acaba copiada na Server Action e no painel administrativo, com pequenas diferenças que viram bugs.
+
+**Erro comum:** Chamar `request.json()` sem proteção. Se alguém enviar um corpo vazio ou malformado, a função lança uma exceção e o usuário recebe um 500 genérico, que parece falha do servidor quando foi erro de quem chamou. Outro erro frequente é devolver ao cliente a mensagem interna de uma exceção (`erro.message`), que pode revelar nomes de tabelas, caminhos e detalhes da infraestrutura.
+
+**Exercício de fixação:** Crie um endpoint `POST /api/contato` que receba nome e mensagem, valide que ambos são textos não vazios, grave numa lista em memória e responda 201. Teste com `curl` quatro cenários: pedido válido, JSON quebrado, campo faltando e método errado (`GET`). Em cada caso, confirme que o status devolvido é o mais adequado.
+
+**Para ir além:** Leia na documentação do Next.js a página "Route Handlers" e, no MDN, as referências das interfaces `Request` e `Response`, para ver tudo que elas oferecem além do que usamos aqui.
+
+---
+
 ## 3.3 Validação de entrada e tratamento de erros
+
+**Objetivo:** Validar todo dado que entra no sistema na fronteira, com esquemas declarativos, e separar erros esperados (devolvidos com clareza) de erros inesperados (registrados e escondidos do usuário).
+
+**Conceito central:** Na aula 1.5, vimos que os tipos do TypeScript são apagados na compilação e não protegem contra dados que chegam de fora. Corpo de requisição, parâmetros de URL, campos de formulário e respostas de serviços externos são todos "não confiáveis" até serem verificados. Esse ponto onde o dado de fora cruza para dentro do sistema é a fronteira de confiança, e é ali, e em nenhum outro lugar, que a validação deve acontecer. A biblioteca Zod é a ferramenta mais comum para isso no ecossistema TypeScript: você descreve o formato esperado como um esquema, e o Zod ao mesmo tempo verifica o dado em tempo de execução e gera o tipo estático correspondente. O método `safeParse` não lança exceção: devolve um objeto dizendo se deu certo, com os dados limpos, ou se falhou, com a lista de problemas por campo. A validação feita só no navegador, como as de `required` e `pattern` que você viu em Web Design, é uma conveniência de usabilidade e nada mais: qualquer pessoa pode chamar a API diretamente, sem passar pela sua tela. A segurança exige que o servidor valide de novo. O OWASP, que mantém a lista dos principais riscos de segurança web, coloca a falta de validação de entrada na raiz de várias categorias, incluindo injeção.
+
+**Aprofundamento tático:** Prefira validar por lista de permissão: definir exatamente o que é aceito, em vez de tentar listar o que é proibido. Comece o esquema pelo mais restritivo (tipo, tamanho máximo, formato) e afrouxe só com motivo. Separe os erros em duas classes. Os esperados são consequência do uso normal (dados inválidos, recurso inexistente, conflito) e devem voltar ao cliente com status 4xx e uma mensagem útil, de preferência num formato consistente; a RFC 9457 (Problem Details for HTTP APIs) propõe um desenho padrão para isso. Os inesperados são bugs ou falhas de infraestrutura e devem voltar como 500 com mensagem genérica, enquanto o detalhe técnico (com um identificador de correlação) é registrado no log do servidor para você investigar. Assim o usuário não vê informação sensível, e você não perde a pista.
+
+**Exemplo prático:**
+```ts
+import { z } from 'zod';
+
+const NovaMatricula = z.object({
+  cursoId: z.string().min(1).max(64),
+  email: z.string().email(),
+});
+
+export async function POST(request: Request) {
+  const resultado = NovaMatricula.safeParse(await request.json().catch(() => null));
+  if (!resultado.success) {
+    return Response.json(
+      { erro: 'Dados inválidos', campos: resultado.error.flatten().fieldErrors },
+      { status: 422 }
+    );
+  }
+
+  const { cursoId, email } = resultado.data; // já tipado: { cursoId: string; email: string }
+  // ...chama a lógica de negócio
+  return Response.json({ ok: true }, { status: 201 });
+}
+```
+Se o e-mail estiver malformado, o cliente recebe um 422 com `campos: { email: [...] }`, pronto para exibir junto ao campo certo. Depois do `safeParse`, `resultado.data` tem o tipo correto sem nenhuma asserção manual.
+
+**Contraexemplo:** Escrever `const body = await request.json() as Matricula` e usar `body.cursoId` direto numa consulta. O `as` só silencia o compilador, e o servidor passa a confiar no que o cliente mandar. Se o campo vier como objeto, array ou com dez megabytes de texto, o comportamento vai de erros incompreensíveis a brechas reais de segurança.
+
+**Erro comum:** Gravar no banco um objeto montado a partir do corpo inteiro da requisição (`insert({ ...body })`). Quem chama pode incluir campos que você nunca previu, como `role: 'admin'` ou `status: 'pago'`, e o sistema os grava. É a vulnerabilidade chamada mass assignment. O Zod ajuda porque, por padrão, um `z.object` descarta as chaves que não estão no esquema, e você deve sempre construir o que é gravado a partir dos dados validados, nunca do corpo bruto.
+
+**Exercício de fixação:** Escreva um esquema Zod para um cadastro com nome (2 a 80 caracteres), e-mail, idade (inteiro entre 13 e 120) e um campo opcional de telefone. Aplique-o a um endpoint e teste com cinco entradas diferentes, incluindo uma com um campo extra `role: 'admin'`. Confirme que o campo extra não chega à função de gravação.
+
+**Para ir além:** Leia a documentação do Zod sobre `safeParse`, `refine` e `coerce`, a RFC 9457 e a página do OWASP sobre validação de entrada (Input Validation Cheat Sheet).
+
+---
+
 ## 3.4 Server Actions
+
+**Objetivo:** Usar Server Actions para mutações disparadas pela própria interface, entendendo que cada uma é, por baixo, um endpoint público que exige validação e autorização.
+
+**Conceito central:** Até aqui, para que um botão gravasse algo, você precisaria criar um Route Handler, escrever um `fetch` no cliente, tratar o estado de carregamento e atualizar a tela. As Server Actions simplificam esse caminho: uma função assíncrona marcada com `'use server'` roda no servidor e pode ser usada diretamente como `action` de um `<form>` ou chamada a partir de um Client Component. O formulário funciona mesmo antes de o JavaScript carregar, o que é conhecido como melhoria progressiva, e depois da gravação você pode invalidar o cache com `revalidatePath`, que vimos na aula 2.6, para a página refletir o novo dado. O hook `useActionState`, nas versões atuais do React, devolve o resultado da última execução e um indicador de envio, e é o que permite mostrar erros de validação ao lado dos campos. Essa conveniência esconde, porém, um ponto que precisa estar claro desde o início: uma Server Action é, por baixo, um endpoint HTTP que o framework cria e expõe, e qualquer pessoa pode chamá-lo com dados que não vieram do seu formulário. A documentação do Next.js sobre segurança de dados diz exatamente isso: trate cada Server Action como uma rota de API pública, com validação, autenticação e autorização próprias.
+
+**Aprofundamento tático:** A regra de escolha entre as duas ferramentas é simples. Use Server Action quando a mutação nasce da sua própria interface (enviar formulário, marcar aula como concluída). Use Route Handler quando o consumidor é externo ou não é React: um aplicativo móvel, um parceiro, um webhook, que veremos adiante. Dentro da action, siga sempre a mesma ordem: validar a entrada com Zod, descobrir quem está executando a partir da sessão (nunca a partir de um campo enviado pelo cliente), checar a permissão, executar a regra de negócio e só então invalidar o cache. Devolva um resultado simples e serializável (`{ ok: true }` ou `{ ok: false, erros }`), que o formulário usa para se atualizar; não lance exceções para erros que fazem parte do uso normal.
+
+**Exemplo prático:**
+```tsx
+// app/contato/actions.ts
+'use server';
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+
+const Mensagem = z.object({
+  nome: z.string().min(2).max(80),
+  texto: z.string().min(10).max(1000),
+});
+
+export async function enviarMensagem(_anterior: unknown, formData: FormData) {
+  const r = Mensagem.safeParse(Object.fromEntries(formData));
+  if (!r.success) return { ok: false, erros: r.error.flatten().fieldErrors };
+
+  // ...grava a mensagem usando r.data
+  revalidatePath('/contato');
+  return { ok: true, erros: {} };
+}
+```
+```tsx
+// app/contato/Formulario.tsx
+'use client';
+import { useActionState } from 'react';
+import { enviarMensagem } from './actions';
+
+export function Formulario() {
+  const [estado, acao, enviando] = useActionState(enviarMensagem, { ok: false, erros: {} });
+  return (
+    <form action={acao}>
+      <input name="nome" />
+      <textarea name="texto" />
+      <button disabled={enviando}>Enviar</button>
+      {estado.ok && <p>Mensagem enviada.</p>}
+    </form>
+  );
+}
+```
+A validação roda no servidor, o resultado volta para o formulário e a página é atualizada, sem escrever uma rota nem um `fetch`.
+
+**Contraexemplo:** Uma action que recebe `userId` como argumento e confia nele: `async function excluirConta(userId: string)`. Como a action é um endpoint, qualquer pessoa pode chamar essa função com o `userId` de outra, e o sistema apaga a conta errada. A identidade deve vir da sessão no servidor, nunca de um parâmetro enviado pelo cliente.
+
+**Erro comum:** Achar que, porque a action só aparece no seu formulário, só o seu formulário pode chamá-la. Esconder o botão de quem não tem permissão melhora a interface, mas não protege nada. A verificação precisa estar dentro da própria action, executada toda vez, no servidor.
+
+**Exercício de fixação:** Implemente o formulário de contato do exemplo com uma Server Action e `useActionState`, mostrando as mensagens de erro junto a cada campo. Em seguida, com `curl` ou o DevTools, tente enviar à action dados inválidos e dados com campos extras sem passar pelo formulário, e confirme que a validação do servidor os rejeita.
+
+**Para ir além:** Leia na documentação do Next.js as páginas "Forms and Mutations" e o guia de segurança de dados, e na do React as páginas sobre `useActionState` e `useFormStatus`.
+
+---
+
 ## 3.5 Design de API: paginação, versionamento e idempotência
+
+**Objetivo:** Desenhar APIs que continuam funcionando quando os dados crescem, o contrato evolui e o cliente repete um pedido por falha de rede.
+
+**Conceito central:** Uma API é uma interface com o mesmo peso que uma tela: depois que alguém a usa, mudá-la custa caro. Três decisões de desenho aparecem em quase todo projeto e são difíceis de corrigir depois. A primeira é paginação. Devolver uma lista inteira funciona com cem registros e derruba o servidor com cem mil. Existem duas abordagens principais. Na paginação por deslocamento (`?page=3&limit=20`), o banco precisa percorrer e descartar as linhas anteriores, o que fica lento nas páginas profundas, e resultados podem repetir ou pular itens se algo for inserido entre duas requisições. Na paginação por cursor, o cliente envia um ponteiro para o último item visto (`?depois=<id>`) e o servidor continua dali, o que é estável e eficiente. A segunda decisão é versionamento: a regra de ouro é que mudanças aditivas (campos novos) não quebram quem já consome, enquanto remover ou renomear um campo quebra. Quando a quebra é inevitável, publica-se uma nova versão (`/v2/cursos`) e mantém-se a antiga por um prazo combinado. A terceira é idempotência: se um pedido falha por timeout, o cliente não sabe se foi processado, e repeti-lo não pode cobrar duas vezes. A solução, popularizada pela API do Stripe, é um cabeçalho `Idempotency-Key`: o servidor guarda a chave e, se receber o mesmo pedido de novo, devolve o resultado da primeira execução. Guias como o Google API Design Guide reúnem essas e outras convenções de forma sistemática.
+
+**Aprofundamento tático:** Defina, desde o primeiro endpoint de listagem, um limite máximo de itens por página (mesmo que o cliente peça mais) e uma ordenação determinística, com um critério de desempate como o `id`, porque cursor e ordenação instável não combinam. Devolva a lista dentro de um objeto (`{ itens, proximoCursor }`), e não como um array solto: isso permite acrescentar metadados depois sem quebrar o contrato. Trate o formato de resposta como contrato público: nomes consistentes, datas em ISO 8601, erros sempre no mesmo desenho. Para operações que não podem se repetir (pagamento, criação de pedido), exija a chave de idempotência e guarde-a numa tabela com restrição de unicidade, de modo que a segunda tentativa simplesmente falhe na inserção e o servidor devolva o resultado salvo.
+
+**Exemplo prático:**
+```ts
+// paginação por cursor com supabase-js: ordem estável por "position"
+const LIMITE = 20;
+
+export async function listarAulas(cursoId: string, depois?: number) {
+  let q = supabase
+    .from('lessons')
+    .select('id, title, position')
+    .eq('course_id', cursoId)
+    .order('position')
+    .limit(LIMITE + 1); // busca um a mais para saber se há próxima página
+
+  if (depois !== undefined) q = q.gt('position', depois);
+
+  const { data } = await q;
+  const itens = (data ?? []).slice(0, LIMITE);
+  const temMais = (data ?? []).length > LIMITE;
+  return { itens, proximoCursor: temMais ? itens[itens.length - 1].position : null };
+}
+```
+O cliente pede a próxima página enviando `proximoCursor` de volta. Buscar um item a mais evita uma consulta extra só para descobrir se existe continuação, e o resultado é estável mesmo que novas aulas sejam inseridas.
+
+**Contraexemplo:** Uma API móvel que devolve `"preco"` como número e, na versão seguinte, passa a devolver `"preco"` como objeto com moeda e valor, sem avisar e sem versionar. Todos os aplicativos já instalados nos celulares começam a falhar, e como o usuário demora semanas para atualizar, a empresa precisa manter um remendo no servidor por meses. Uma mudança aditiva (um novo campo `precoDetalhado`) teria evitado o problema.
+
+**Erro comum:** Criar endpoints de pagamento ou de criação de pedido sem proteção contra repetição. Em redes móveis, timeouts e reenvios são rotina; sem idempotência, o cliente que clicou uma vez e viu a tela travar acaba cobrado duas vezes depois de um retry automático. Isso não é caso raro, é comportamento esperado de qualquer sistema distribuído.
+
+**Exercício de fixação:** Implemente um endpoint de listagem com paginação por cursor, limite máximo de 50 itens e ordenação com desempate por `id`. Teste inserindo itens entre duas requisições e confirme que nenhum se repete nem é pulado. Depois escreva, em prosa, como você versionaria uma mudança que remove um campo.
+
+**Para ir além:** Leia o Google API Design Guide (cloud.google.com/apis/design), a documentação do Stripe sobre requisições idempotentes e o guia de diretrizes de API REST da Microsoft, e pesquise a especificação OpenAPI para descrever contratos de forma legível por máquinas.
+
+---
+
 ## 3.6 Integrações e webhooks *(aula avançada)*
+
+**Objetivo:** Integrar serviços externos com segurança e resiliência, recebendo webhooks com assinatura verificada e tratando entregas repetidas, atrasadas e fora de ordem.
+
+**Conceito central:** Quando seu sistema precisa saber que algo aconteceu em outro (um pagamento aprovado, um e-mail devolvido, um commit publicado), há duas formas de descobrir. Você pode perguntar de tempos em tempos (polling), o que é simples e desperdiça requisições, ou o outro serviço pode avisar você, chamando uma URL sua assim que o evento ocorre: isso é um webhook, um callback HTTP. O modelo é eficiente, mas inverte a relação de confiança, porque agora qualquer pessoa na internet pode, em tese, enviar um POST para essa URL fingindo ser o provedor. A defesa padrão é a assinatura: o provedor calcula um HMAC (um código de autenticação baseado em uma chave secreta compartilhada) sobre o corpo exato da mensagem e envia no cabeçalho, e o seu servidor recalcula e compara. Só uma mensagem assinada com o segredo é aceita. Há mais dois fatos de engenharia que as pessoas descobrem do jeito difícil. Provedores garantem entrega pelo menos uma vez, não exatamente uma vez: o mesmo evento pode chegar duplicado, porque se a sua resposta demorar ou falhar eles tentam de novo. E a ordem não é garantida: um evento "pagamento cancelado" pode chegar antes de "pagamento criado". O livro "Designing Data-Intensive Applications", de Martin Kleppmann, trata dessas garantias de entrega e de por que a idempotência é a resposta.
+
+**Aprofundamento tático:** Um receptor de webhook confiável segue quatro regras. Primeiro, leia o corpo bruto (`await request.text()`) e calcule a assinatura sobre ele antes de interpretar o JSON, porque reserializar o objeto pode alterar a ordem das chaves e invalidar o cálculo. Segundo, compare as assinaturas com uma função de tempo constante (`timingSafeEqual`), que não vaza informação pela diferença de tempo de resposta. Terceiro, guarde o identificador de cada evento numa tabela com restrição de unicidade: se o evento já foi processado, responda 200 e não faça nada. Quarto, responda rápido com um 2xx e deixe o trabalho pesado para um processamento em segundo plano, para não estourar o tempo limite do provedor. Para chamadas de saída, defina sempre um timeout e, em caso de falha, repita com espera exponencial e variação aleatória (jitter), técnica descrita por Marc Brooker no blog de arquitetura da AWS, para que várias instâncias não retentem todas ao mesmo tempo.
+
+**Exemplo prático:**
+```ts
+// app/api/webhooks/pagamento/route.ts  (cada provedor usa seu próprio cabeçalho e formato)
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export async function POST(request: Request) {
+  const bruto = await request.text();
+  const recebida = Buffer.from(request.headers.get('x-assinatura') ?? '');
+  const esperada = Buffer.from(
+    createHmac('sha256', process.env.WEBHOOK_SECRET!).update(bruto).digest('hex')
+  );
+
+  if (recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) {
+    return new Response('assinatura inválida', { status: 401 });
+  }
+
+  const evento = JSON.parse(bruto) as { id: string; tipo: string };
+  const { error } = await supabase.from('eventos_processados').insert({ id: evento.id });
+  if (error) return new Response(null, { status: 200 }); // já processado: ignora duplicata
+
+  // ...processa o evento (ou enfileira)
+  return new Response(null, { status: 200 });
+}
+```
+Uma mensagem sem assinatura válida é rejeitada, e uma entrega repetida do mesmo evento esbarra na restrição de unicidade da tabela e é ignorada com segurança.
+
+**Contraexemplo:** Um endpoint de webhook sem verificação de assinatura que, ao receber `{ "tipo": "pagamento_aprovado", "pedidoId": 42 }`, libera o acesso ao curso. Qualquer pessoa que descubra a URL pode enviar essa mensagem e receber o produto de graça, sem pagar. É um dos erros de segurança mais comuns e mais caros em integrações de pagamento.
+
+**Erro comum:** Processar o evento por inteiro antes de responder. Se o processamento leva mais do que o limite do provedor, ele considera a entrega falha e tenta de novo, e o mesmo evento é processado duas vezes, o que, sem idempotência, significa liberar duas vezes, enviar dois e-mails ou registrar dois lançamentos.
+
+**Exercício de fixação:** Implemente um endpoint de webhook com verificação de assinatura HMAC e uma tabela de eventos processados. Envie com `curl` cinco mensagens: uma válida, a mesma válida de novo, uma com assinatura errada, uma com corpo alterado e uma sem cabeçalho. Confirme que só a primeira altera o estado e que as outras são rejeitadas ou ignoradas.
+
+**Para ir além:** Leia a documentação de webhooks de um provedor de pagamentos (o Stripe tem um guia de referência bem completo), o artigo "Exponential Backoff And Jitter", de Marc Brooker, e o capítulo sobre garantias de entrega em "Designing Data-Intensive Applications".
+
+---
+
 
 # Módulo 4 — Banco de dados
 
