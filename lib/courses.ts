@@ -70,19 +70,22 @@ export async function getCourseWithModules(courseSlug: string): Promise<{
   course: Course;
   modules: PlainModule[];
 } | null> {
-  const { data: course } = await supabase
+  // maybeSingle: "curso não existe" volta como null; falha de banco vira erro (não um 404 enganoso)
+  const { data: course, error: courseError } = await supabase
     .from('courses')
     .select('*')
     .eq('slug', courseSlug)
     .eq('is_published', true)
-    .single<Course>();
-
+    .maybeSingle<Course>();
+  if (courseError) throw courseError;
   if (!course) return null;
 
-  const [{ data: modules }, { data: lessons }] = await Promise.all([
+  const [{ data: modules, error: modulesError }, { data: lessons, error: lessonsError }] = await Promise.all([
     supabase.from('modules').select('*').eq('course_id', course.id).order('position').returns<CourseModule[]>(),
     supabase.from('lessons').select('*').eq('course_id', course.id).order('position').returns<Lesson[]>(),
   ]);
+  if (modulesError) throw modulesError;
+  if (lessonsError) throw lessonsError;
 
   const plainModules: PlainModule[] = (modules ?? []).map((mod) => ({
     _id: mod.id,
@@ -95,7 +98,8 @@ export async function getCourseWithModules(courseSlug: string): Promise<{
 }
 
 export async function getLessonBySlug(slug: string): Promise<LessonDetail | null> {
-  const { data: lesson } = await supabase.from('lessons').select('*').eq('slug', slug).single<Lesson>();
+  const { data: lesson, error } = await supabase.from('lessons').select('*').eq('slug', slug).maybeSingle<Lesson>();
+  if (error) throw error;
   return lesson ? toLessonDetail(lesson) : null;
 }
 
@@ -154,18 +158,20 @@ export async function getLessonNavigation(
  * checkout entrar no Split 2 — trocar por verificação de pagamento confirmado.
  */
 export async function ensureEnrollment(userId: string, courseId: string): Promise<void> {
-  await supabase
+  const { error } = await supabase
     .from('enrollments')
     .upsert({ user_id: userId, course_id: courseId, status: 'active' }, { onConflict: 'user_id,course_id' });
+  if (error) throw error;
 }
 
 export async function hasActiveEnrollment(userId: string, courseId: string): Promise<boolean> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('enrollments')
     .select('id')
     .eq('user_id', userId)
     .eq('course_id', courseId)
     .eq('status', 'active')
     .maybeSingle();
+  if (error) throw error;
   return !!data;
 }
