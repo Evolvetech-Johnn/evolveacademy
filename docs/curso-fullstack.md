@@ -1194,11 +1194,252 @@ A função usa o `INSERT ... ON CONFLICT` do Postgres, que é atômico, então d
 # Módulo 6 — Qualidade, testes e deploy
 
 ## 6.1 Pirâmide de testes
+
+**Objetivo:** Decidir que tipo de teste escrever para cada comportamento do sistema, equilibrando velocidade, confiança e custo de manutenção, em vez de perseguir um número de cobertura.
+
+**Conceito central:** Um teste automatizado é um programa que verifica se outro programa se comporta como esperado, e seu valor está em permitir mudar o código sem medo. A pergunta difícil é quantos testes de cada tipo escrever, e a resposta mais citada é a pirâmide de testes, descrita por Mike Cohn em "Succeeding with Agile" e detalhada por Ham Vocke no artigo "The Practical Test Pyramid", publicado no site de Martin Fowler. A forma da pirâmide expressa uma troca. Na base ficam os testes de unidade: verificam uma função ou módulo isolado, rodam em milissegundos, falham apontando o culpado com precisão, e por isso devem ser muitos. No meio ficam os testes de integração, que verificam a colaboração entre partes reais (seu código com o banco de dados, uma rota com sua validação), mais lentos e com mais configuração, em quantidade menor. No topo ficam os testes de ponta a ponta (E2E), que controlam um navegador real percorrendo uma jornada completa, dão a maior confiança de que o produto funciona de verdade e são os mais lentos e frágeis, por isso devem ser poucos e reservados para os caminhos críticos. Existem variações, como o "troféu de testes" defendido por Kent C. Dodds, que valoriza mais os testes de integração, mas a lição de fundo é a mesma: a proporção correta depende de quanto cada nível custa e do quanto de risco ele cobre.
+
+**Aprofundamento tático:** Escolha o nível pelo risco e pela natureza do comportamento. Regra de negócio pura (calcular progresso, decidir se uma matrícula dá acesso, interpretar um arquivo) pede teste de unidade, porque é barata de testar e muda com frequência. Código que depende de infraestrutura (uma consulta ao banco, um webhook que grava eventos) pede integração, porque o risco está na conexão entre as peças. A jornada que sustenta o negócio (visitante abre o curso, abre uma aula, navega para a próxima; o pagamento libera o acesso) pede E2E. Priorize pelo que machuca mais se quebrar: pagamento, autenticação e autorização merecem mais cobertura do que um texto de rodapé. Boa parte dos testes frágeis nasce de um defeito de origem: testar como o código faz algo (os detalhes internos) em vez de o que ele faz (o comportamento visível), o que obriga a reescrever o teste a cada refatoração.
+
+**Exemplo prático:** Classificando o que existe no Evolveacademy, que hoje não tem nenhum teste automatizado:
+```
+unidade     -> parseMarkdown (seedCourses.ts): dado um texto, devolve módulos e aulas
+unidade     -> cálculo de aula anterior/próxima (getLessonNavigation)
+integração  -> getCourseWithModules contra um banco de teste com um curso mínimo
+integração  -> webhook de pagamento: o mesmo evento duas vezes ativa uma só matrícula
+E2E         -> visitante abre /cursos/marketing, abre uma aula e vai para a próxima
+```
+O parser do seed é o candidato mais óbvio: é uma função pura, cheia de expressões regulares, e uma pequena mudança no formato dos arquivos de curso pode quebrá-la sem aviso. Um punhado de testes de unidade o protege.
+
+**Contraexemplo:** A pirâmide invertida, conhecida como cone de sorvete: quase nenhum teste de unidade, uma pilha de testes E2E lentos e instáveis e muita verificação manual no fim. Rodar tudo leva quarenta minutos, falhas intermitentes fazem a equipe ignorar o vermelho do CI ("reroda que passa"), e quando um teste realmente falha ninguém sabe qual parte do código causou o problema, porque ele cobre o sistema inteiro.
+
+**Erro comum:** Tratar a porcentagem de cobertura como objetivo. É possível chegar a 100% de cobertura de linhas sem verificar nada de útil, bastando executar o código sem fazer afirmações sobre o resultado. Cobertura serve para encontrar áreas que nenhum teste toca, não para provar qualidade. Uma regra melhor é perguntar, para cada teste, que defeito real ele pegaria.
+
+**Exercício de fixação:** Liste quinze comportamentos de um projeto seu (por exemplo, "o carrinho soma os preços", "um usuário sem login não acessa o painel", "o e-mail de boas-vindas é enviado"). Classifique cada um como unidade, integração ou E2E, justificando pelo risco e pelo custo. Marque os três mais importantes para o negócio e escreva o teste do mais simples deles.
+
+**Para ir além:** Leia "The Practical Test Pyramid", de Ham Vocke (martinfowler.com), o livro "Test-Driven Development: By Example", de Kent Beck, e o texto "Write tests. Not too many. Mostly integration", de Kent C. Dodds, para ver o contraponto ao modelo clássico.
+
+---
+
 ## 6.2 Testes unitários e de integração
+
+**Objetivo:** Escrever testes de unidade e de integração legíveis e determinísticos com Vitest, usando substitutos apenas nas fronteiras do sistema.
+
+**Conceito central:** Um bom teste conta uma pequena história em três partes, conhecida como Arrange-Act-Assert: prepara-se o cenário, executa-se a ação e verifica-se o resultado. Num teste de unidade, a ação é chamar uma função e comparar o retorno com o esperado; no de integração, a ação atravessa mais de uma peça real. O Vitest é um executor de testes moderno para TypeScript, com a mesma API do Jest (`describe`, `it`, `expect`) e execução rápida, e se roda com `npx vitest run`. A pergunta que mais separa testes bons de ruins é o que substituir por um dublê. Martin Fowler, no artigo "Mocks Aren't Stubs", distingue as peças: um stub devolve respostas prontas, um mock também verifica como foi chamado, e um fake é uma implementação simplificada que de fato funciona (um banco em memória, por exemplo). A orientação prática é substituir apenas o que está nas fronteiras e é lento ou imprevisível: rede, relógio, aleatoriedade, serviços de terceiros. Substituir o seu próprio código por mocks leva a testes que apenas reproduzem a implementação: passam enquanto o sistema real está quebrado. Para a integração com o banco, a opção mais fiel é rodar um Postgres real em ambiente de teste (o Supabase CLI sobe uma instância local com Docker) e preparar e limpar os dados a cada teste, para que um não dependa do outro.
+
+**Aprofundamento tático:** Para que o código seja testável, separe a regra da infraestrutura: em vez de uma função que busca no banco e calcula tudo junto, escreva uma função pura que recebe os dados e devolve o resultado, e deixe a busca numa camada fina por fora. Isso vale para a lógica de navegação entre aulas do projeto, que hoje mistura consulta e cálculo e ganharia ao ser separada. Nomeie os testes pelo comportamento ("devolve nulo como anterior na primeira aula"), não pelo nome da função, porque o nome do teste é a documentação que aparece quando ele falha. Cubra os casos de borda além do caminho feliz: lista vazia, primeiro e último item, entrada inexistente. Controle tudo que varia (data atual, números aleatórios, ordem de execução) para que o teste dê o mesmo resultado sempre; um teste que passa "na maioria das vezes" é pior do que nenhum, porque ensina a equipe a ignorar falhas.
+
+**Exemplo prático:**
+```ts
+// lib/navegacao.ts: regra pura, extraída da busca no banco
+export type AulaRef = { slug: string; title: string };
+
+export function vizinhas(sequencia: AulaRef[], slugAtual: string) {
+  const i = sequencia.findIndex((a) => a.slug === slugAtual);
+  if (i === -1) return null;
+  return { anterior: sequencia[i - 1] ?? null, proxima: sequencia[i + 1] ?? null };
+}
+```
+```ts
+// lib/navegacao.test.ts
+import { describe, it, expect } from 'vitest';
+import { vizinhas } from './navegacao';
+
+const aulas = [
+  { slug: 'a1', title: 'Um' },
+  { slug: 'a2', title: 'Dois' },
+  { slug: 'a3', title: 'Três' },
+];
+
+describe('vizinhas', () => {
+  it('não tem anterior na primeira aula', () => {
+    expect(vizinhas(aulas, 'a1')).toEqual({ anterior: null, proxima: aulas[1] });
+  });
+  it('não tem próxima na última aula', () => {
+    expect(vizinhas(aulas, 'a3')).toEqual({ anterior: aulas[1], proxima: null });
+  });
+  it('devolve nulo para slug desconhecido', () => {
+    expect(vizinhas(aulas, 'x')).toBeNull();
+  });
+});
+```
+Três testes de três linhas cobrem os casos de borda que mais costumam quebrar numa navegação, rodam em milissegundos e não precisam de banco, de servidor nem de mock.
+
+**Contraexemplo:** Um teste de "integração" que substitui o cliente do banco por um mock que devolve um objeto fixo e verifica que `.from('lessons')` foi chamado. Ele passa, mesmo que a consulta real use uma coluna que não existe, porque nunca encosta no banco. O resultado é uma suíte verde que dá falsa segurança: o teste verifica que o código chama o que o código chama, e não que o sistema funciona.
+
+**Erro comum:** Testes que dependem de ordem ou de estado compartilhado: o teste B só passa se o A rodou antes e deixou um registro no banco. Quando alguém roda o B sozinho, ou o executor muda a ordem, falha por motivo que não tem relação com o código. Cada teste deve criar o que precisa e limpar depois, de forma que possa rodar isolado e em qualquer ordem.
+
+**Exercício de fixação:** Extraia de um projeto seu uma regra de negócio que hoje está misturada com acesso a dados ou a tela (um cálculo de preço, uma validação) para uma função pura. Escreva cinco testes com Vitest, incluindo dois de borda. Depois introduza de propósito um bug na função e confirme que pelo menos um teste falha, e que a mensagem de falha aponta para o comportamento errado.
+
+**Para ir além:** Leia a documentação do Vitest (vitest.dev), o artigo "Mocks Aren't Stubs", de Martin Fowler, e a documentação do Supabase sobre desenvolvimento local, para montar um banco de teste descartável.
+
+---
+
 ## 6.3 E2E com Playwright
+
+**Objetivo:** Escrever testes de ponta a ponta estáveis com Playwright para as poucas jornadas críticas do produto, localizando elementos pelo papel e esperando de forma automática.
+
+**Conceito central:** Testes E2E são os que mais se parecem com um usuário real: abrem um navegador de verdade, navegam, clicam, preenchem e verificam o que aparece na tela. O Playwright, mantido pela Microsoft, é uma ferramenta para isso que controla Chromium, Firefox e WebKit com a mesma API. Duas ideias o tornam mais confiável do que as ferramentas antigas. A primeira é a espera automática: antes de clicar, ele aguarda o elemento existir, estar visível e estar habilitado; e as asserções web-first (`await expect(locator).toBeVisible()`) repetem a verificação até passar ou estourar o tempo, o que elimina a maior fonte de testes instáveis, que são pausas fixas como `waitForTimeout(2000)`. A segunda é a forma de localizar elementos: em vez de seletores CSS frágeis (`.btn-primary:nth-child(3)`), o Playwright incentiva localizadores por papel e nome acessível (`getByRole('link', { name: 'Próxima aula' })`), que espelham como leitores de tela e pessoas enxergam a página. Isso tem um benefício duplo: o teste sobrevive a mudanças de estilo e, indiretamente, verifica a acessibilidade que você estudou em Web Design, porque um botão sem nome acessível não pode ser encontrado. Pela natureza lenta e frágil dos testes E2E, vale reservá-los para os caminhos que, se quebrarem, o negócio para.
+
+**Aprofundamento tático:** Configure o `playwright.config.ts` com a opção `webServer`, que sobe a aplicação antes dos testes e a desliga depois, e rode contra um build de produção (`next build && next start`) sempre que possível, porque é o que o usuário realmente recebe. Mantenha os dados de teste isolados: um banco de teste ou dados criados e removidos pelo próprio teste, nunca a base de produção. Ative `trace: 'on-first-retry'` para que cada falha gere um arquivo de rastreamento navegável (o Trace Viewer mostra cada passo, a captura de tela e a rede), o que transforma "falhou no CI e não sei por quê" em um diagnóstico de minutos. Rode também em um viewport de celular, usando os dispositivos emulados, já que o produto é mobile-first. E trate teste instável como defeito: não o reexecute até passar, investigue a causa, que quase sempre é espera mal feita, dados compartilhados ou dependência de rede externa.
+
+**Exemplo prático:**
+```ts
+// e2e/aula.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('visitante abre uma aula do curso de marketing', async ({ page }) => {
+  await page.goto('/cursos/marketing/aulas/marketing-1-1');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/O que é marketing/);
+});
+
+test.describe('em celular', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('a página da aula não tem rolagem horizontal', async ({ page }) => {
+    await page.goto('/cursos/marketing/aulas/marketing-1-1');
+    const estourou = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(estourou).toBe(false);
+  });
+});
+```
+O primeiro teste usa o slug real das aulas do projeto e localiza o título pelo papel. O segundo protege contra um tipo de regressão comum em projetos mobile-first (o próprio histórico do repositório registra correções de responsividade): layouts que estouram a largura no celular, verificados com uma comparação objetiva em vez de um olhar humano.
+
+**Contraexemplo:** Um teste cheio de `await page.waitForTimeout(3000)` entre os passos e seletores como `div > div:nth-child(2) > button`. Em um dia de CI lento, três segundos não bastam e o teste falha; em um dia rápido, a suíte perde minutos esperando à toa; e a primeira mudança de layout quebra todos os seletores. Ele é lento, instável e frágil ao mesmo tempo, e acaba desligado pela equipe.
+
+**Erro comum:** Testar tudo por E2E. Cada teste de ponta a ponta custa segundos, e centenas deles transformam o CI em uma fila de quarenta minutos que ninguém quer esperar. Regras de negócio e casos de borda pertencem aos testes de unidade e de integração, e o E2E fica para a jornada: abrir, navegar, pagar, acessar. Se um erro só é pego por E2E, vale perguntar se não deveria haver um teste mais barato para ele.
+
+**Exercício de fixação:** Instale o Playwright (`npm init playwright@latest`) em um projeto, configure o `webServer` e escreva três testes: um que abre a página inicial e verifica o título, um que percorre uma navegação de duas páginas usando `getByRole`, e um em viewport de celular que checa a ausência de rolagem horizontal. Force uma falha, abra o Trace Viewer e descreva o que ele mostra.
+
+**Para ir além:** Leia a documentação do Playwright (playwright.dev), em especial as páginas "Locators", "Auto-waiting" e "Trace Viewer", e a seção de boas práticas de testes, que reforça o uso de localizadores por papel.
+
+---
+
 ## 6.4 CI/CD com GitHub Actions e Vercel
+
+**Objetivo:** Automatizar a verificação de cada mudança com integração contínua e publicar com segurança por meio de deploys de preview e de produção, com caminho de volta rápido.
+
+**Conceito central:** Integração contínua (CI) é a prática de, a cada mudança enviada ao repositório, rodar automaticamente uma esteira que instala, verifica e constrói o projeto, de modo que quebras apareçam em minutos e não semanas depois. Entrega contínua (CD) estende a ideia: a esteira mantém o código sempre pronto para ir ao ar, e o deploy deixa de ser um evento tenso e passa a ser rotina. A pesquisa DORA, apresentada no livro "Accelerate", mediu o desempenho de equipes de software por quatro indicadores: frequência de deploy, tempo entre o commit e a produção, taxa de falhas nas mudanças e tempo para restaurar o serviço. O achado central é que as equipes mais rápidas também são as mais estáveis, porque fazem mudanças pequenas e frequentes com verificação automática. No GitHub, a esteira é descrita num arquivo YAML em `.github/workflows` e executada pelo GitHub Actions, que a dispara em eventos como push e pull request. Na Vercel, a integração com o repositório cobre a parte de entrega: cada branch e cada PR ganha um deploy de preview com URL própria, e a branch principal vai para produção. Cada deploy é imutável, o que torna a reversão simples: promover de volta o deploy anterior leva segundos e não exige reconstruir nada.
+
+**Aprofundamento tático:** Uma esteira de CI para um projeto Next.js tem uma ordem de verificações do mais barato ao mais caro, para falhar cedo: instalação limpa, lint, checagem de tipos, testes de unidade, build e, por último, E2E. Use `npm ci` em vez de `npm install`: ele instala exatamente o que está no `package-lock.json` e falha se o lockfile estiver dessincronizado, garantindo a reprodutibilidade de que falamos na aula 1.2. Guarde segredos nas configurações do repositório (`secrets`) e nunca imprima seus valores no log. Exija que a esteira passe antes do merge, ativando a proteção da branch principal (aula 1.6). E separe deploy de lançamento: você pode publicar o código desligado, controlado por uma flag, e ativar para os usuários só depois, o que reduz o risco de cada deploy.
+
+**Exemplo prático:**
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test --if-present
+      - run: npm run build
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+```
+A cada PR, a esteira instala a partir do lockfile, confere os tipos, roda os testes que existirem e constrói o projeto. As versões das ações e do Node são exemplos e devem ser conferidas na documentação ao configurar.
+
+**Contraexemplo:** O próprio Evolveacademy ainda não tem CI nem testes, e há um sintoma útil: o script `npm run lint` do `package.json` chama `next lint`, e na versão do Next.js instalada (16) esse comando não existe mais, então o script falha com um erro enganoso sobre um "diretório inválido". Como nenhuma esteira o executa, ninguém percebeu. É exatamente o tipo de problema que uma CI mínima revela no primeiro PR, e a correção seria migrar para o ESLint diretamente (`eslint .`).
+
+**Erro comum:** Uma esteira que ninguém respeita: testes instáveis que falham de vez em quando e são reexecutados até passar, ou verificações que a equipe aprendeu a contornar com merge manual. Uma CI só vale pelo que bloqueia. Se o vermelho não impede o merge, ou se falha aleatoriamente, ela vira ruído e a confiança que deveria gerar desaparece.
+
+**Exercício de fixação:** Crie um repositório de teste com um projeto Next.js e adicione o workflow do exemplo. Abra um PR que quebra os tipos de propósito e confirme que a esteira falha e bloqueia o merge (com a proteção de branch ativa). Conecte o repositório à Vercel, confira o deploy de preview do PR e pratique uma reversão promovendo o deploy anterior.
+
+**Para ir além:** Leia a documentação do GitHub Actions e a da Vercel sobre deployments, ambientes e rollback, e o livro "Accelerate", de Nicole Forsgren, Jez Humble e Gene Kim, para entender as quatro métricas DORA.
+
+---
+
 ## 6.5 Observabilidade: logs, erros e métricas
+
+**Objetivo:** Instrumentar a aplicação com logs estruturados, rastreamento de erros e métricas essenciais, para descobrir e diagnosticar problemas em produção antes de o cliente reclamar.
+
+**Conceito central:** Depois do deploy, o sistema passa a vir de um lugar onde você não consegue depurar com o editor aberto. Observabilidade é a capacidade de entender o que acontece dentro do sistema a partir do que ele emite para fora, e costuma se apoiar em três tipos de sinal. Logs são registros de eventos discretos ("o webhook X foi recebido", "a consulta falhou"). Métricas são números agregados ao longo do tempo (requisições por segundo, taxa de erro, tempo de resposta). Traces acompanham uma requisição por todas as peças por onde ela passou. Distinguir monitoramento de observabilidade ajuda: o monitoramento responde a perguntas que você já previu ("o site está no ar?"), e a observabilidade permite investigar perguntas que você não previu ("por que só os clientes de um plano específico estão com lentidão?"). Para saber o que medir, existem métodos consagrados. Os "quatro sinais de ouro" do livro "Site Reliability Engineering", do Google, são latência, tráfego, erros e saturação. O método RED, de Tom Wilkie, simplifica para serviços de requisição: taxa (rate), erros (errors) e duração (duration). Em ambos, a ênfase é a mesma: medir o que o usuário sente, não só o que a máquina faz.
+
+**Aprofundamento tático:** O primeiro passo de maior retorno é o log estruturado: em vez de texto livre, uma linha em JSON com data, nível, nome do evento e dados de contexto, que ferramentas conseguem filtrar e agregar. Inclua um identificador de requisição que acompanhe todos os logs daquela chamada, e jamais registre senhas, tokens ou dados pessoais, como vimos na aula 5.5. O segundo passo é rastrear erros: uma ferramenta como o Sentry, integrada ao Next.js pelo arquivo `instrumentation.ts`, captura exceções não tratadas com a pilha de chamadas, o contexto e a frequência, e avisa a equipe, em vez de os erros ficarem escondidos nos logs. O terceiro é o alerta: alerte sobre sintomas que afetam o usuário (taxa de erro acima de um limite, tempo de resposta alto), não sobre causas internas, e cada alerta deve ser acionável, ou seja, indicar quem precisa fazer o quê. Alertas demais ensinam todos a ignorá-los.
+
+**Exemplo prático:**
+```ts
+// lib/log.ts: log estruturado mínimo
+type Nivel = 'info' | 'warn' | 'error';
+
+export function log(nivel: Nivel, evento: string, dados: Record<string, unknown> = {}) {
+  const linha = JSON.stringify({ ts: new Date().toISOString(), nivel, evento, ...dados });
+  if (nivel === 'error') console.error(linha);
+  else if (nivel === 'warn') console.warn(linha);
+  else console.log(linha);
+}
+
+// uso no webhook de pagamento (aulas 3.6 e 5.6)
+log('info', 'webhook.recebido', { eventoId: evento.id, tipo: evento.tipo });
+log('error', 'webhook.falhou', { eventoId: evento.id, motivo: String(erro) });
+```
+Cada linha é um objeto que pode ser pesquisado por `evento` ou por `eventoId`, e a pergunta "o que aconteceu com o evento tal?" se responde com uma busca, não com a leitura de milhares de linhas soltas.
+
+**Contraexemplo:** Código cheio de `console.log('aqui')`, `console.log('aqui 2')` e `console.log(erro)` espalhados, às vezes imprimindo o objeto de erro inteiro (que pode incluir cabeçalhos com tokens). Em produção, o volume vira ruído, ninguém sabe o que cada linha significa, e quando algo quebra a única estratégia é adicionar mais logs e fazer outro deploy.
+
+**Erro comum:** Capturar a exceção e engolir: `try { ... } catch {}`. O sistema deixa de quebrar na cara, e o problema some da vista, mas continua acontecendo: o rastreador de erros nunca o vê, nenhum alerta dispara e os dados ficam inconsistentes sem ninguém saber. É o equivalente, no código, ao padrão da aula 4.3 de ignorar o `error` de uma consulta. Quem captura uma exceção precisa tratá-la de fato ou registrá-la e repropagá-la.
+
+**Exercício de fixação:** Adicione o utilitário `log` a um projeto e use-o nos três pontos mais sensíveis (login, pagamento, formulário de contato), sempre com um identificador. Provoque um erro deliberado e encontre-o pelo identificador no log da plataforma (os logs de runtime da Vercel, por exemplo). Depois defina por escrito três alertas que valeriam a pena, cada um com o limite e a ação esperada.
+
+**Para ir além:** Leia o capítulo sobre monitoramento do livro "Site Reliability Engineering" (disponível gratuitamente online), o artigo sobre o método RED de Tom Wilkie e a documentação do Next.js sobre instrumentação e OpenTelemetry.
+
+---
+
 ## 6.6 Performance e escalabilidade da aplicação *(aula avançada)*
+
+**Objetivo:** Medir o desempenho real da aplicação, encontrar o gargalo antes de otimizar e preparar o sistema para crescer sem reescrevê-lo.
+
+**Conceito central:** Desempenho e escalabilidade são coisas diferentes e é útil separá-las. Desempenho é a rapidez com que o sistema responde a um pedido; escalabilidade é a capacidade de manter essa rapidez quando o número de pedidos cresce. Um sistema pode ser rápido para um usuário e desmoronar com cem. O primeiro princípio é medir antes de mexer: otimizar sem medir é adivinhar, e o gargalo quase nunca está onde a intuição aponta. Do lado do usuário, as métricas são as que você viu em Web Design, os Core Web Vitals (LCP, INP e CLS). Do lado do servidor, o cuidado central é olhar para percentis, e não para a média: a média de 200 ms pode esconder que 1% dos pedidos leva dez segundos, e é esse 1% que o usuário lembra. Por isso se acompanham o p95 e o p99 (o tempo abaixo do qual ficam 95% e 99% dos pedidos). Na grande maioria das aplicações web, o gargalo está no banco de dados (uma consulta sem índice, um N+1 como os da aula 4.5) ou em chamadas a serviços externos, e muito mais raramente no código JavaScript em si. Para escalar, há duas direções: vertical (uma máquina maior) e horizontal (mais instâncias). A horizontal exige que a aplicação seja sem estado, e é por isso que as sessões ficam no banco, como vimos na aula 5.2, e não na memória do processo.
+
+**Aprofundamento tático:** Siga uma ordem de ataque que vai do mais barato ao mais caro. Primeiro, elimine trabalho: não busque dados que a tela não usa, pagine listas (aula 3.5) e mande ao cliente o mínimo de JavaScript (aula 2.4). Segundo, paralelize o que é independente com `Promise.all` (aula 1.4). Terceiro, use cache em camadas, do mais próximo do usuário ao mais distante: o estático servido por CDN (aula 2.6), os cabeçalhos `Cache-Control` para respostas públicas e o cache de dados no servidor. Quarto, mova o trabalho lento para fora da requisição, com filas e tarefas em segundo plano (e-mails, relatórios, processamento de arquivo), respondendo rápido ao usuário. Um detalhe específico de ambientes serverless: cada instância pode abrir suas próprias conexões com o Postgres, e o banco tem um limite de conexões simultâneas; sem um pooler de conexões (o Supabase oferece um, e o PgBouncer é a ferramenta clássica), um pico de tráfego esgota as conexões e o banco recusa novos pedidos. Para validar a capacidade, faça teste de carga em um ambiente de testes com dados realistas.
+
+**Exemplo prático:**
+```js
+// carga/curso.js: roda com `k6 run carga/curso.js` contra o seu ambiente de testes
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  vus: 20,            // 20 usuários virtuais simultâneos
+  duration: '30s',
+  thresholds: {
+    http_req_failed: ['rate<0.01'],     // menos de 1% de erros
+    http_req_duration: ['p(95)<500'],   // 95% dos pedidos abaixo de 500 ms
+  },
+};
+
+export default function () {
+  const r = http.get('https://staging.exemplo.com/cursos/marketing');
+  check(r, { 'status 200': (x) => x.status === 200 });
+  sleep(1);
+}
+```
+O teste define o critério de sucesso como código: se o p95 passar de 500 ms ou os erros passarem de 1%, o k6 termina com falha, e isso pode ser exigido pelo CI. Rode apenas contra ambientes seus, nunca contra sites de terceiros.
+
+**Contraexemplo:** Uma equipe que, diante de uma lentidão, resolve adotar microsserviços, uma camada de cache distribuído e uma fila de mensagens "para escalar", sem nunca medir. Meses depois, a causa real se revela: uma consulta sem índice numa tabela que cresceu. A complexidade nova ficou, o problema original também, e agora há dez peças a operar. Escalar sem diagnóstico é o jeito mais caro de não resolver o problema.
+
+**Erro comum:** Olhar só a média e testar contra um banco vazio. Com poucos dados, qualquer consulta é rápida, e o teste de desempenho aprova um sistema que degrada quando as tabelas têm milhões de linhas. Um teste de carga útil usa um volume de dados próximo ao de produção e analisa percentis, não médias.
+
+**Exercício de fixação:** Escolha uma página do seu projeto e meça: o LCP e o INP com o Lighthouse ou o PageSpeed Insights, e o tempo de resposta do servidor sob 20 usuários simultâneos com o k6. Identifique, com o `EXPLAIN ANALYZE` e os logs, o maior gargalo, aplique uma única correção (um índice, um `Promise.all`, um cache) e meça de novo, registrando o antes e o depois.
+
+**Para ir além:** Leia o capítulo "Monitoring Distributed Systems" do livro "Site Reliability Engineering", do Google, a documentação do k6 (k6.io), a página de Core Web Vitals no web.dev e o livro "Designing Data-Intensive Applications", de Martin Kleppmann, que aprofunda escalabilidade e tolerância a falhas.
+
+---
+
 
 # Módulo 7 — Arquitetura, IA e carreira
 
