@@ -37,7 +37,7 @@ Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no SQL editor do 
 npm run seed:course
 ```
 
-Popula o Curso de Marketing a partir de `docs/curso-marketing.md`.
+Popula todos os cursos a partir de `docs/curso-*.md`. Para um só: `npm run seed:course -- marketing|webdesign|fullstack`; `DRY_RUN=1` só valida o parse. O curso `fullstack` está em construção (só esqueleto em `docs/curso-fullstack.md`, plano em [docs/plano-curso-fullstack.md](docs/plano-curso-fullstack.md)) e ainda não deve ser semeado.
 
 ### 5. Iniciar o servidor de desenvolvimento
 

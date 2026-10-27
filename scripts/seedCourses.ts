@@ -17,6 +17,12 @@ const COURSES = {
     description:
       '7 módulos, 42 aulas e glossário de 27 termos — de HTML semântico e CSS a UI/UX, JavaScript, performance, acessibilidade e carreira, com frameworks consagrados aplicados a exemplos reais.',
   },
+  fullstack: {
+    md: 'curso-fullstack.md',
+    title: 'Curso de Desenvolvimento Web Full-Stack: do Zero ao Avançado',
+    description:
+      '7 módulos, 42 aulas e glossário — de JavaScript e TypeScript a React/Next.js, APIs, banco de dados, autenticação, pagamentos, testes e deploy, com padrões consagrados aplicados a exemplos reais.',
+  },
 } as const;
 
 type CourseSlug = keyof typeof COURSES;
@@ -166,7 +172,7 @@ async function seedCourse(courseSlug: CourseSlug) {
   }
 }
 
-// uso: npm run seed:course [-- marketing|webdesign] (sem argumento, popula todos); DRY_RUN=1 só valida o parse
+// uso: npm run seed:course [-- marketing|webdesign|fullstack] (sem argumento, popula todos); DRY_RUN=1 só valida o parse
 async function main() {
   const arg = process.argv[2];
   const slugs = (arg ? [arg] : Object.keys(COURSES)) as CourseSlug[];

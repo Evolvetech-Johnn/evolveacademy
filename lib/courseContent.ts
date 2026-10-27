@@ -158,4 +158,66 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
       FAQ_ACCESS,
     ],
   },
+  fullstack: {
+    metaTitle: 'Curso de Desenvolvimento Web Full-Stack: do Zero ao Avançado | Evolveacademy',
+    metaDescription:
+      '7 módulos, 42 aulas — JavaScript, TypeScript, React, Next.js, APIs, banco de dados, segurança, testes e deploy com padrões consagrados e exercícios práticos.',
+    heroTitle: 'Full-stack não é saber de tudo. É saber construir, proteger e publicar um produto que funciona.',
+    heroText:
+      'de JavaScript e TypeScript a React/Next.js, APIs, banco de dados, autenticação, pagamentos, testes e deploy, com padrões consagrados traduzidos em exercícios práticos. Do "o que é full-stack de verdade" até o seu projeto de 90 dias.',
+    ctaTitle: 'Tela bonita sem servidor, banco e segurança não é produto.',
+    ctaText: 'A diferença entre montar páginas e entregar um sistema no ar está em 7 módulos.',
+    benefitsSubtitle: 'Não é lista de tecnologias — é o que muda na qualidade dos sistemas que você entrega.',
+    benefits: [
+      {
+        iconPath: ICON_CHECK,
+        title: 'Entenda o que está por trás do fetch',
+        description: 'Servidor, API, banco e autenticação deixam de ser caixa-preta e viram peças que você escolhe e conecta.',
+      },
+      {
+        iconPath: ICON_EDIT,
+        title: 'Código seguro e testável desde o início',
+        description: 'Validação, OWASP, LGPD e testes automatizados como hábito, não como retrabalho depois do incidente.',
+      },
+      {
+        iconPath: ICON_CHART,
+        title: 'Do commit ao ar com confiança',
+        description: 'CI/CD, observabilidade e performance para publicar e manter um produto real, não só rodar na sua máquina.',
+      },
+    ],
+    modulesSubtitle: '42 aulas organizadas numa sequência que vai dos fundamentos ao projeto de 90 dias.',
+    moduleHooks: {
+      1: 'Ambiente, Git, JavaScript moderno, assincronismo e TypeScript: a base que evita travar quando o código deixa de ser um exercício simples.',
+      2: 'Componentes, estado e o App Router do Next.js: quando renderizar no servidor, quando no cliente e por quê.',
+      3: 'HTTP, REST, validação e webhooks: como o front conversa com o back sem quebrar quando alguém envia o dado errado.',
+      4: 'Modelagem relacional, SQL, Postgres e Row Level Security: o banco como parte do design, não como depósito de dados.',
+      5: 'Login, permissões, OWASP, LGPD e pagamento: o que separa um sistema funcional de um sistema que pode ir a produção.',
+      6: 'Testes, CI/CD, observabilidade e performance: publicar com confiança e descobrir o problema antes do cliente.',
+      7: 'Arquitetura, IA no desenvolvimento, precificação e o fechamento do curso: seu projeto full-stack de 90 dias, pronto para executar.',
+    },
+    authorities: [
+      { name: 'Roy Fielding', note: 'REST e o estilo arquitetural da web' },
+      { name: 'Martin Fowler', note: 'arquitetura e pirâmide de testes' },
+      { name: 'Kent Beck', note: 'TDD e testes automatizados' },
+      { name: 'Martin Kleppmann', note: 'sistemas orientados a dados' },
+      { name: 'OWASP', note: 'Top 10 de riscos de segurança web' },
+      { name: 'React, Next.js e PostgreSQL', note: 'documentação oficial como fonte primária' },
+    ],
+    trustText:
+      'O curso não inventa teoria nova — organiza, num sistema único, os padrões e práticas que sustentam o desenvolvimento profissional de software web há anos. Cada aula segue a mesma estrutura: conceito central com a fonte original, aprofundamento tático, exemplo prático, contraexemplo real, erro comum e exercício de fixação.',
+    faq: [
+      {
+        question: 'Preciso saber programar antes?',
+        answer:
+          'O ideal é ter noções de HTML, CSS e JavaScript, como no curso de Web Design. O Módulo 1 nivela JavaScript moderno, TypeScript e ferramentas antes de qualquer aula de servidor ou banco.',
+      },
+      {
+        question: 'Preciso pagar por alguma ferramenta?',
+        answer:
+          'Não. Editor, Node, Git, Next.js e os planos gratuitos de Supabase e Vercel bastam para os exercícios; o que for opcional é indicado nas aulas.',
+      },
+      FAQ_TIME,
+      FAQ_ACCESS,
+    ],
+  },
 };
