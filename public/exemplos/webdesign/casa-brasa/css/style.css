@@ -536,10 +536,22 @@ dialog::backdrop {
 }
 
 .filtros {
-  display: flex;
+  display: none; /* sem JavaScript os filtros não funcionariam, então nem aparecem */
   flex-wrap: wrap;
   gap: var(--espaco-2);
   margin-block: var(--espaco-5);
+}
+
+.js .filtros {
+  display: flex;
+}
+
+.status-linha {
+  min-height: 1.6em; /* reserva a linha de status para o texto não empurrar nada ao aparecer */
+}
+
+.reserva {
+  min-height: 60vh; /* reserva a área da lista enquanto os dados chegam: evita o "pulo" do que vem abaixo */
 }
 
 .info-lista dt {

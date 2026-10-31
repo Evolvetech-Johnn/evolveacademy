@@ -44,7 +44,7 @@ for (const bloco of md.split(/\n(?=## )/).slice(1)) {
       const titulo = cabecalho(linhas[0] ?? '');
       if (titulo === null) { semArquivo++; continue; }
       if (/estudo/i.test(titulo)) { ignorados++; continue; }
-      const arquivo = titulo.match(/(\S+\.(?:html|css|js|mjs|json|xml|txt))/)?.[1];
+      const arquivo = titulo.match(/(\S+\.(?:html|css|mjs|json|js|xml|txt))(?![a-z])/)?.[1];
       if (!arquivo) { semArquivo++; continue; }
       const existentes = linhasDoArquivo(arquivo);
       if (!existentes) { problemas.push(`${id} [${campo}]: arquivo "${arquivo}" não existe no site`); continue; }

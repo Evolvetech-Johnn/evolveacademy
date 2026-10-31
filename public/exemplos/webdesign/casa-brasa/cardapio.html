@@ -56,10 +56,15 @@
       <h1>Cardápio</h1>
       <p>Tudo é preparado na hora. Escolha uma categoria para ver só o que interessa.</p>
 
-      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoria" hidden></div>
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoria">
+        <button class="btn btn--secundario btn--filtro" type="button" data-categoria="todos" aria-pressed="true">Todos</button>
+        <button class="btn btn--secundario btn--filtro" type="button" data-categoria="cafes" aria-pressed="false">Cafés</button>
+        <button class="btn btn--secundario btn--filtro" type="button" data-categoria="frios" aria-pressed="false">Bebidas geladas</button>
+        <button class="btn btn--secundario btn--filtro" type="button" data-categoria="doces" aria-pressed="false">Para acompanhar</button>
+      </div>
       <h2 class="sr-only">Itens do cardápio</h2>
-      <p id="status-cardapio" role="status"></p>
-      <div class="grid grid--cards" id="lista-cardapio"></div>
+      <p id="status-cardapio" class="status-linha" role="status"></p>
+      <div class="grid grid--cards reserva" id="lista-cardapio"></div>
       <noscript><p class="alerta">Para ver o cardápio completo, ative o JavaScript ou peça no balcão. Os grãos para levar estão na tabela abaixo.</p></noscript>
 
       <template id="modelo-item">

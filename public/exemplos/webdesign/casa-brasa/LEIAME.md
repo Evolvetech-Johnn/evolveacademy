@@ -24,6 +24,10 @@ Depois abra o endereço que o comando mostrar (por exemplo, http://localhost:300
     img/                                                  logo e imagens otimizadas (AVIF, WebP e JPEG)
     ferramentas/                                          scripts: gerar imagens e converter tokens em CSS
     robots.txt, sitemap.xml                               para buscadores
+    404.html                                              página de erro (hospedagens a usam sozinhas)
+    vercel.json                                           cabeçalhos de cache e segurança (Vercel)
+
+Observação: `404.html` usa caminhos absolutos (`/css/style.css`) porque a hospedagem o serve em qualquer endereço; por isso ele só aparece estilizado quando o site está na raiz do domínio.
 
 ## Ferramentas (opcionais, rodam com Node)
 

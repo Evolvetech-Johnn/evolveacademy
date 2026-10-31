@@ -52,10 +52,11 @@ async function iniciarCardapio(lista) {
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`); // fetch só rejeita em falha de rede
     const itens = await resposta.json();
 
-    montarFiltros(itens, lista, status);
+    ligarFiltros(itens, lista, status);
     desenharItens(itens, 'todos', lista, status);
   } catch (erro) {
     console.error('cardápio', erro);
+    lista.classList.remove('reserva'); // sem dados, não há motivo para segurar o espaço
     status.textContent = 'Não foi possível carregar o cardápio agora. Atualize a página em instantes.';
   }
 }
@@ -79,18 +80,8 @@ function desenharItens(itens, categoria, lista, status) {
   status.textContent = `${visiveis.length} ${visiveis.length === 1 ? 'item' : 'itens'} em "${CATEGORIAS[categoria]}".`;
 }
 
-function montarFiltros(itens, lista, status) {
-  const caixa = document.querySelector('#filtros');
-
-  for (const [categoria, rotulo] of Object.entries(CATEGORIAS)) {
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'btn btn--secundario btn--filtro';
-    botao.textContent = rotulo;
-    botao.dataset.categoria = categoria;
-    botao.setAttribute('aria-pressed', String(categoria === 'todos'));
-    caixa.append(botao);
-  }
+function ligarFiltros(itens, lista, status) {
+  const caixa = document.querySelector('#filtros'); // os botões já estão no HTML; aqui só ganham comportamento
 
   caixa.addEventListener('click', (evento) => {
     const botao = evento.target.closest('button');
@@ -100,8 +91,6 @@ function montarFiltros(itens, lista, status) {
     }
     desenharItens(itens, botao.dataset.categoria, lista, status);
   });
-
-  caixa.hidden = false; // os filtros só aparecem porque o JavaScript funcionou
 }
 
 /* 3. Diálogo "Como encomendar" --------------------------------------------- */
