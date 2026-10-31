@@ -564,18 +564,49 @@ As etiquetas `og:` (Open Graph) definem título, descrição e imagem do cartão
 **Aprofundamento tático:** Ao debugar um estilo que "não aplica", abra as ferramentas de desenvolvedor, selecione o elemento e olhe o painel de estilos aplicados: o navegador mostra todas as regras que competem pelo elemento, com as vencedoras em destaque e as perdedoras riscadas — isso elimina 90% do tempo gasto adivinhando o motivo. Como prática geral, prefira seletores de classe (`.card`) a seletores de ID ou tag para estilização, reservando ID para casos únicos de página (como âncoras de navegação) e evitando `!important` como primeira solução.
 
 **Exemplo prático:**
+O menu da Casa Brasa tem um caso real de especificidade. No celular, o JavaScript recolhe o menu; no desktop, ele precisa voltar a aparecer. Estas são as três regras envolvidas, no `css/style.css`:
 ```css
-.botao { background: blue; }
-#cta-principal { background: red; }
-```
-Um elemento com `class="botao" id="cta-principal"` fica vermelho, não azul — porque o seletor de ID tem especificidade maior que o de classe, independente da ordem no arquivo.
+/* css/style.css */
+.js .nav {
+  display: none;
+  position: absolute;
+  ...
+}
 
+.js .nav[data-aberto="true"] {
+  display: block;
+}
+
+@media (min-width: 48em) {
+  ...
+  .nav,
+  .js .nav {
+    display: block;
+    position: static;
+  ...
+```
+E a conta de especificidade (ID, classe, tag) que explica a ordem:
+```
+Seletor                          Pontuação   Quem vence
+.nav                             (0,1,0)     perde para .js .nav
+.js .nav                         (0,2,0)     vence .nav, mesmo vindo antes
+.js .nav[data-aberto="true"]     (0,3,0)     vence .js .nav (o atributo conta como uma classe)
+```
+`.js .nav` (duas classes) pesa mais que `.nav` (uma) e, por isso, esconde o menu no celular. É também por isso que o bloco do desktop repete `.js .nav` ao lado de `.nav`: se ele declarasse só `.nav { display: block }`, perderia para `.js .nav { display: none }` mesmo aparecendo mais tarde no arquivo, porque a especificidade vem antes da ordem. O seletor com `[data-aberto="true"]` ganha dos dois e é o que reabre o menu quando o botão é clicado. O resto do arquivo evita o problema na origem: todo estilo usa uma única classe (`.card`, `.btn`, `.campo`) e nomes no formato bloco, elemento e modificador (`.card__meta`, `.btn--primario`, `.campo__erro`), o que mantém a especificidade baixa e uniforme. Não há seletores de ID para estilizar e há um único `!important`, deliberado, no bloco de movimento reduzido:
+```css
+/* css/style.css */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+```
+Esse é um dos poucos usos legítimos de `!important`: uma preferência de acessibilidade da pessoa precisa vencer qualquer animação declarada no resto do CSS. Quando uma regra "não pega", abra o DevTools, selecione o elemento e olhe o painel Styles: as regras derrotadas aparecem riscadas, e a vencedora, acima delas, mostra por que ganhou.
 **Contraexemplo:** Projetos com CSS acumulado ao longo do tempo, cheios de `!important` espalhados para "forçar" estilos a funcionarem, acabam numa situação onde novas mudanças exigem `!important` sobre `!important`, tornando o arquivo praticamente impossível de prever ou manter sem testar cada mudança diretamente no navegador.
 
 **Erro comum:** Usar `!important` como primeira solução para um estilo que "não funciona", em vez de investigar qual regra está realmente vencendo e por quê — isso mascara o sintoma sem resolver a causa, e acumula dívida técnica.
 
-**Exercício de fixação:** Escreva três regras CSS conflitantes (uma por tag, uma por classe, uma por ID) para a mesma propriedade no mesmo elemento, preveja qual vai vencer antes de testar, e confira no navegador se sua previsão estava certa.
-
+**Exercício de fixação:** Escreva três regras CSS conflitantes (uma por tag, uma por classe, uma por ID) para a mesma propriedade no mesmo elemento, preveja qual vai vencer antes de testar, e confira no navegador se sua previsão estava certa. Marco do projeto: organize o CSS de `meu-site` em seções comentadas (base, layout, componentes, responsivo) e nomeie as classes no padrão bloco__elemento--modificador. Confira que nenhum estilo usa seletor de ID ou `!important` (exceto, se quiser, o bloco de movimento reduzido da aula 3.6).
 **Para ir além:** Pesquise a "calculadora de especificidade CSS" (specificity calculator) — ferramentas online que mostram visualmente a pontuação de qualquer seletor.
 
 ---
@@ -589,22 +620,52 @@ Um elemento com `class="botao" id="cta-principal"` fica vermelho, não azul — 
 **Aprofundamento tático:** Ao montar qualquer barra de navegação, linha de botões, ou lista de cards que precisa se distribuir horizontalmente, comece perguntando: "isso é uma sequência em uma única direção?" Se sim, Flexbox provavelmente é suficiente — reserve o CSS Grid (próxima aula) para layouts que exigem controle simultâneo de linhas E colunas. `flex-wrap: wrap` permite que os itens "quebrem linha" automaticamente quando não cabem mais na largura disponível, tornando o layout responsivo sem media queries adicionais em muitos casos.
 
 **Exemplo prático:**
+A Casa Brasa usa Flexbox onde os itens fluem em uma direção só: o cabeçalho, a linha nome e preço de cada card, os botões do topo e o menu.
 ```css
-.menu {
+/* css/style.css */
+.site-header__inner {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: var(--espaco-4);
+  min-height: 4rem;
+}
+
+.card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+}
+
+.hero__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-5);
 }
 ```
-Esse container `.menu` distribui seus filhos com espaço igual entre eles, alinhados verticalmente ao centro, com 16px de respiro entre cada item — o CSS que resolve a maioria dos menus horizontais de sites reais.
+E o menu muda de direção conforme a tela, apenas trocando uma propriedade:
+```css
+/* css/style.css */
+.nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
 
+@media (min-width: 48em) {
+  .nav ul {
+    flex-direction: row;
+    gap: var(--espaco-2);
+  }
+```
+No cabeçalho, o container é flex e `justify-content: space-between` empurra o logo para a esquerda e o menu para a direita, com `align-items: center` alinhando os dois na vertical. Nos cards, o nome (à esquerda) e o preço (à direita) usam `align-items: baseline`, que alinha pela linha de base do texto, e não pelo centro da caixa: quando o nome quebra em duas linhas, o preço continua alinhado com a primeira. Em `.hero__acoes`, o `flex-wrap: wrap` deixa os dois botões lado a lado enquanto couberem e os empilha quando faltar espaço, sem media query. O `gap` cria o espaço entre os itens sem precisar de margem em cada um (e sem a margem sobrando no último). O menu mostra o conceito de eixo principal: com `flex-direction: column` os itens se empilham (celular), e com `row` ficam em linha (desktop); as propriedades `justify-content` e `align-items` passam a se referir ao eixo novo automaticamente.
 **Contraexemplo:** Layouts feitos com `float` (técnica pré-Flexbox, ainda encontrada em código legado) exigem "clearfix" — hacks de CSS para evitar que o container pai "colapse" e perca a altura — um sintoma de estar usando a ferramenta errada para o problema, resolvido de forma muito mais simples com Flexbox.
 
 **Erro comum:** Aplicar `display: flex` no elemento errado — a propriedade transforma o comportamento dos filhos diretos de quem a recebe, não do próprio elemento; um erro comum é aplicar em um elemento que já é filho de outro flex container, esperando efeito no avô, não no pai.
 
-**Exercício de fixação:** Construa uma barra de navegação com logotipo à esquerda e três links à direita, usando `display: flex` e `justify-content: space-between`, sem usar `float` ou posicionamento absoluto.
-
+**Exercício de fixação:** Construa uma barra de navegação com logotipo à esquerda e três links à direita, usando `display: flex` e `justify-content: space-between`, sem usar `float` ou posicionamento absoluto. Marco do projeto: faça o cabeçalho de `meu-site` com Flexbox (logo à esquerda, menu à direita, tudo alinhado ao centro) e a linha nome e preço dos itens com `align-items: baseline`. Teste com um nome de item muito longo e veja o preço permanecer alinhado à primeira linha.
 **Para ir além:** Explore o "Flexbox Froggy" (flexboxfroggy.com), jogo gratuito que ensina Flexbox de forma interativa, resolvendo puzzles visuais.
 
 ---
@@ -618,21 +679,44 @@ Esse container `.menu` distribui seus filhos com espaço igual entre eles, alinh
 **Aprofundamento tático:** Ao decidir entre Flexbox e Grid, use a regra prática: se o layout é uma lista que "flui" em uma direção (mesmo que quebre linha), Flexbox; se o layout é uma grade estruturada onde você precisa alinhar itens tanto na horizontal quanto na vertical simultaneamente (como um dashboard ou uma grade de fotos), Grid. Em muitos projetos reais, os dois são usados juntos: Grid para a estrutura macro da página, Flexbox para organizar o conteúdo dentro de cada célula do Grid.
 
 **Exemplo prático:**
+As galerias de cards da Casa Brasa (benefícios, destaques e o cardápio inteiro) usam a mesma regra de Grid, que se adapta sozinha à largura da tela:
 ```css
-.galeria {
+/* css/style.css */
+.grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: var(--espaco-5);
+}
+
+.grid--cards {
+  /* quantas colunas de pelo menos 16rem couberem; sem media query */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 ```
-Essa regra cria uma galeria de exatamente três colunas de largura igual, com 12px de espaço entre cada item — a função `repeat()` evita escrever `1fr 1fr 1fr` manualmente, e escala facilmente para mais colunas apenas mudando um número.
+Para os blocos de duas colunas das páginas "Sobre" e "Contato", o Grid entra só a partir do desktop, com proporções fixas:
+```css
+/* css/style.css */
+@media (min-width: 64em) {
+  .duas-colunas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espaco-7);
+    align-items: start;
+  }
 
+  .contato-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: var(--espaco-7);
+    align-items: start;
+  }
+}
+```
+Em `repeat(auto-fit, minmax(min(100%, 16rem), 1fr))`, cada coluna tem no mínimo 16rem e no máximo uma fração igual do espaço restante (`1fr`); o navegador conta quantas cabem e distribui o resto. Resultado: uma coluna no celular, duas num tablet, três ou quatro num monitor, tudo com uma declaração. O `auto-fit` ainda faz as colunas vazias desaparecerem, então três cards ocupam a largura toda em vez de deixar um buraco, e o `min(100%, 16rem)` impede que a coluna passe da largura da tela em aparelhos muito estreitos. Nas páginas de duas colunas, `1fr 1fr` divide o espaço em partes iguais, e `2fr 1fr` dá ao formulário o dobro da largura da barra lateral. Repare na divisão de trabalho: Grid cuida da estrutura de colunas da página e da galeria (duas dimensões), e Flexbox, da aula anterior, cuida do alinhamento dentro de cada card e do cabeçalho (uma dimensão).
 **Contraexemplo:** Tentar construir uma grade de produtos com Flexbox puro, sem Grid, geralmente exige calcular manualmente a largura de cada item em porcentagem e lidar com espaçamentos que não "fecham" perfeitamente — um problema que o Grid resolve nativamente com `grid-template-columns`.
 
 **Erro comum:** Usar `grid-template-columns: 300px 300px 300px` com valores fixos em pixels, em vez de `1fr 1fr 1fr` ou `minmax()`, o que quebra o layout em telas menores que a soma das larguras fixas, exigindo media queries que poderiam ser evitadas com unidades flexíveis.
 
-**Exercício de fixação:** Construa uma grade de seis cards de produto (imagem, nome, preço) que se organiza em três colunas em desktop, usando `display: grid` e `grid-template-columns: repeat(3, 1fr)`, com `gap` para o espaçamento.
-
+**Exercício de fixação:** Construa uma grade de seis cards de produto (imagem, nome, preço) que se organiza em três colunas em desktop, usando `display: grid` e `grid-template-columns: repeat(3, 1fr)`, com `gap` para o espaçamento. Marco do projeto: faça a galeria de cards de `meu-site` com `repeat(auto-fit, minmax(min(100%, 16rem), 1fr))` e conte, redimensionando a janela, quantas colunas aparecem em 375px, 768px e 1280px. Depois coloque um bloco de duas colunas (texto e imagem) que só vira grade a partir de 64em.
 **Para ir além:** Explore o "CSS Grid Garden" (cssgridgarden.com), jogo interativo equivalente ao Flexbox Froggy, mas para Grid, e o Grid Generator do CSS-Tricks.
 
 ---
@@ -646,23 +730,45 @@ Essa regra cria uma galeria de exatamente três colunas de largura igual, com 12
 **Aprofundamento tático:** Defina de 2 a 4 breakpoints (pontos de quebra) fixos para o projeto inteiro — por exemplo, mobile (até 480px), tablet (481-768px), desktop (769px+) — e use exclusivamente esses valores em todas as media queries do projeto, nunca valores arbitrários decididos tela a tela, o que gera inconsistência visual entre páginas diferentes do mesmo site.
 
 **Exemplo prático:**
+O `css/style.css` da Casa Brasa é escrito mobile-first: tudo que está fora das media queries vale para o celular, e os dois blocos de `min-width` só acrescentam.
 ```css
-.grid-produtos {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-@media (min-width: 768px) {
-  .grid-produtos { grid-template-columns: repeat(3, 1fr); }
-}
-```
-Mobile-first: por padrão, uma coluna (empilhado, ideal para telas estreitas); a partir de 768px, três colunas — a lógica cresce junto com a tela, em vez de "desmontar" um layout desktop complexo.
+/* css/style.css */
+@media (min-width: 48em) {
+  .menu-toggle,
+  .js .menu-toggle {
+    display: none;
+  }
 
+  .nav ul {
+    flex-direction: row;
+    gap: var(--espaco-2);
+  }
+
+  .footer__grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+@media (min-width: 64em) {
+  .hero__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+```
+O que muda em cada largura, na prática:
+```
+Largura   Cabeçalho        Topo da página                Cardápio     Rodapé
+375px     botão "Menu"     texto e imagem empilhados     1 coluna     1 coluna
+768px     menu em linha    texto e imagem empilhados     2 colunas    3 colunas
+1024px    menu em linha    texto e imagem lado a lado    3 colunas    3 colunas
+1440px    menu em linha    texto e imagem lado a lado    4 colunas    3 colunas
+```
+(Valores medidos no DevTools. Repare que as colunas do cardápio mudam em quatro larguras, mas só existem duas media queries: o `auto-fit` das galerias cuida do resto sozinho.)
+As larguras de ponto de quebra estão em `em` (48em e 64em, que valem 768px e 1024px quando a fonte do navegador é a padrão) e não em `px`: assim o layout também reage a quem aumentou o tamanho da fonte, que precisa de mais espaço para o mesmo conteúdo. Os pontos foram escolhidos pelo conteúdo (onde o menu em linha passa a caber, onde texto e imagem cabem lado a lado) e não por modelos de aparelho. Antes de recorrer a uma media query, o site já resolve boa parte da responsividade com as técnicas de aulas anteriores: `width: min(100% - 2rem, 72rem)` no container, `clamp()` nos títulos e `auto-fit` nas galerias. Só sobram duas media queries. Para testar, use a barra de dispositivos do DevTools (Ctrl+Shift+M), arraste a largura de 320px até 1440px e observe os pontos em que algo quebra; depois confirme em um celular de verdade.
 **Contraexemplo:** Sites construídos desktop-first, onde o layout completo (com sidebar, múltiplas colunas, menu horizontal extenso) é escondido em partes via `display: none` conforme a tela encolhe, frequentemente carregam recursos desnecessários em mobile (imagens grandes, scripts de funcionalidades escondidas) mesmo quando o elemento não é visível — desperdiçando dados e velocidade de carregamento no dispositivo onde isso mais importa.
 
 **Erro comum:** Testar responsividade apenas redimensionando a janela do navegador desktop, sem nunca testar em um dispositivo real ou no modo de emulação de dispositivo do DevTools — a experiência real de toque, zoom e teclado virtual é diferente da simulação por redimensionamento de janela.
 
-**Exercício de fixação:** Pegue um layout de três colunas já pronto e reescreva-o mobile-first: comece definindo o CSS para uma coluna, depois adicione uma media query `min-width` que expande para três colunas a partir de 768px.
-
+**Exercício de fixação:** Pegue um layout de três colunas já pronto e reescreva-o mobile-first: comece definindo o CSS para uma coluna, depois adicione uma media query `min-width` que expande para três colunas a partir de 768px. Marco do projeto: reescreva o CSS de `meu-site` em mobile-first, com no máximo dois blocos `@media (min-width: ...)` em `em`. Arraste a janela de 320px a 1440px e anote em que larguras o layout muda; se alguma mudança acontece "fora" dos seus dois pontos, reveja a técnica fluida (`clamp`, `auto-fit`, `min()`).
 **Para ir além:** Pesquise sobre "container queries" (`@container`), tecnologia mais recente que permite estilizar um elemento com base no tamanho do seu contêiner pai, não apenas da tela inteira — útil para componentes verdadeiramente reutilizáveis.
 
 ---
@@ -676,26 +782,40 @@ Mobile-first: por padrão, uma coluna (empilhado, ideal para telas estreitas); a
 **Aprofundamento tático:** Ao iniciar qualquer projeto, defina no `:root` um conjunto mínimo de variáveis antes de escrever qualquer outro CSS: cores principais (`--cor-primaria`, `--cor-texto`, `--cor-fundo`), espaçamentos em escala (`--espaco-sm`, `--espaco-md`, `--espaco-lg`) e talvez raio de borda (`--raio-padrao`). Nomeie por função ("--cor-primaria"), não por valor literal ("--azul") — isso permite trocar a cor real sem que o nome da variável fique enganoso.
 
 **Exemplo prático:**
+Na Casa Brasa nenhum valor de design aparece solto no CSS: cores, espaços, tamanhos, raios e sombras são variáveis definidas em `css/tokens.css`.
 ```css
+/* css/tokens.css */
 :root {
-  --cor-primaria: #2563eb;
-  --espaco-md: 16px;
-  --raio-padrao: 8px;
-}
-.botao {
-  background: var(--cor-primaria);
-  padding: var(--espaco-md);
-  border-radius: var(--raio-padrao);
+  --cor-primaria: #8A3B12;
+  --cor-primaria-hover: #6E2D0B;
+  --cor-sobre-primaria: #FFFFFF;
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --raio-md: 0.75rem;
+  --sombra-card: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.06);
 }
 ```
-Se a marca muda de azul para verde, uma única linha (`--cor-primaria`) muda — todo o resto do CSS que usa `var(--cor-primaria)` se atualiza automaticamente, sem busca e substituição manual.
+E o componente de botão só consome esses nomes:
+```css
+/* css/style.css */
+.btn--primario {
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+}
 
+.btn--primario:hover {
+  background: var(--cor-primaria-hover);
+}
+```
+Os tokens têm nomes de função, e não de aparência: `--cor-primaria`, e não `--marrom`. Por isso o tema escuro (aula 1.6) só redefine os valores dentro de `@media (prefers-color-scheme: dark)`, e o site inteiro troca de tema sem tocar em uma linha de componente: o `.btn--primario` continua lendo `--cor-primaria`, que agora vale outra cor. A escala de espaços (`--espaco-1` a `--espaco-8`, de 0,25rem a 4,5rem) elimina medidas arbitrárias: em vez de decidir "16 ou 18px?" a cada tela, escolhe-se um degrau. O ganho aparece na manutenção: trocar a cor da marca é editar uma linha de `--cor-primaria`, e botões, links, foco, selos e o texto do menu atual mudam juntos; depois da troca, só é preciso refazer o teste de contraste (aula 1.6). Os valores de `tokens.css` têm uma única fonte, o arquivo `ferramentas/tokens.json`, que a aula 7.1 transforma em CSS por script.
 **Contraexemplo:** Projetos sem variáveis, com o mesmo código hexadecimal (`#2563eb`) espalhado literalmente em dezenas de arquivos CSS diferentes, tornam uma simples mudança de cor de marca em uma tarefa arriscada — é fácil esquecer uma ocorrência, resultando em inconsistência visual sutil que só é percebida depois.
 
 **Erro comum:** Criar variáveis demais, cedo demais, para valores que na prática nunca se repetem ou nunca mudam — o ganho de variáveis vem de reuso real, não de "por precaução"; um projeto pequeno com poucas variáveis bem escolhidas é mais fácil de manter que um com cinquenta variáveis pouco usadas.
 
-**Exercício de fixação:** Pegue um arquivo CSS seu com cores e espaçamentos "hardcoded" (valores literais repetidos) e refatore-o para usar variáveis CSS centralizadas no `:root`.
-
+**Exercício de fixação:** Pegue um arquivo CSS seu com cores e espaçamentos "hardcoded" (valores literais repetidos) e refatore-o para usar variáveis CSS centralizadas no `:root`. Marco do projeto: crie o `css/tokens.css` de `meu-site` com cores (com nomes de função), uma escala de espaços de 6 a 8 degraus, tamanhos de texto, raio e sombra, e substitua todos os valores soltos do `style.css` por `var(--...)`. Troque o valor de `--cor-primaria` e verifique quantos elementos mudam sem nenhuma outra edição.
 **Para ir além:** Pesquise sobre "design tokens" no contexto de design systems (Módulo 4) e como ferramentas como o plugin "Tokens Studio" no Figma sincronizam tokens entre design e código.
 
 ---
@@ -709,26 +829,60 @@ Se a marca muda de azul para verde, uma única linha (`--cor-primaria`) muda —
 **Aprofundamento tático:** Antes de adicionar qualquer animação, pergunte: "isso está comunicando algo útil (que uma ação teve efeito, que algo mudou de estado) ou é decoração pura?" Movimento sem propósito cansa e distrai. Prefira durações curtas (150-300ms para a maioria das microinterações) — animações longas fazem a interface parecer lenta, mesmo quando o processamento real é instantâneo. Respeite a preferência de sistema `prefers-reduced-motion`, que alguns usuários ativam por sensibilidade a movimento (incluindo motivos vestibulares/de saúde) — CSS permite desativar ou reduzir animações condicionalmente com essa media feature.
 
 **Exemplo prático:**
+As animações da Casa Brasa são poucas, curtas e respeitam a preferência de movimento reduzido. O feedback dos botões é uma transição:
 ```css
-.botao {
-  transition: transform 200ms ease, background 200ms ease;
+/* css/style.css */
+.btn {
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
 }
-.botao:hover {
-  transform: translateY(-2px);
-  background: var(--cor-primaria-escura);
-}
-@media (prefers-reduced-motion: reduce) {
-  .botao { transition: none; }
+
+.btn:active {
+  transform: translateY(1px);
 }
 ```
-Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com respeito à preferência de movimento reduzido, é um exemplo de microinteração funcional e responsável.
+A única animação de entrada é no texto do topo, e só para quem não pediu menos movimento:
+```css
+/* css/style.css */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 
+  .hero__texto {
+    animation: subir 600ms ease both;
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+```
+E, no fim do arquivo, a rede de segurança para quem pediu menos movimento no sistema operacional:
+```css
+/* css/style.css */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+Três decisões a notar. Primeiro, só se animam `transform` e `opacity`, que o navegador resolve na placa de vídeo sem recalcular o layout da página, então a animação é suave mesmo em celulares simples. Segundo, a duração acompanha a função: 200ms para responder a um clique (rápido o bastante para parecer instantâneo) e 600ms para uma entrada que acontece uma vez só, com `both` para o texto já nascer na posição inicial e permanecer na final. Terceiro, o movimento é opcional: o bloco `no-preference` só liga o rolar suave e a entrada para quem não pediu redução, e o bloco `reduce` zera durações para quem pediu, o que importa para pessoas com distúrbios vestibulares, para quem movimento na tela provoca enjoo. Repare também no que não é animado: a imagem do topo, que é o elemento mais importante do carregamento (aula 6.1), aparece direto, sem fade.
 **Contraexemplo:** Interfaces com animações de entrada em cascata (cada elemento da página "voando" de uma direção diferente ao carregar) que duram mais de um segundo são um exemplo comum de animação decorativa que ativamente atrapalha — o usuário precisa esperar o "show" terminar antes de conseguir interagir com o conteúdo que já queria ler.
 
 **Erro comum:** Animar `width`, `height` ou propriedades de posição (`top`, `left`) em vez de `transform`, causando reflow constante do layout durante a animação — perceptível como "engasgos" (jank) em dispositivos mais fracos, mesmo quando a animação parece fluida em um computador potente de desenvolvimento.
 
-**Exercício de fixação:** Adicione uma transição de hover a um card de produto (leve elevação com sombra e `translateY`) usando apenas `transform` e `box-shadow`, garantindo que a animação respeite `prefers-reduced-motion`.
-
+**Exercício de fixação:** Adicione uma transição de hover a um card de produto (leve elevação com sombra e `translateY`) usando apenas `transform` e `box-shadow`, garantindo que a animação respeite `prefers-reduced-motion`. Marco do projeto: adicione a `meu-site` uma transição de 200ms nos botões e uma animação de entrada de 600ms no texto principal, ambas só com `transform` e `opacity`, e o bloco `prefers-reduced-motion: reduce`. No DevTools (Rendering, Emulate CSS media feature prefers-reduced-motion), confirme que as animações desaparecem.
 **Para ir além:** Explore o site "cubic-bezier.com" para entender curvas de easing personalizadas, e pesquise sobre a propriedade `will-change` — útil, mas frequentemente usada incorretamente por otimização prematura.
 
 ---
@@ -743,14 +897,42 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Ao revisar qualquer tela antes de considerá-la pronta, rode mentalmente as heurísticas mais relevantes para aquele contexto — para um formulário, foque especialmente em "prevenção de erros" (validação em tempo real) e "visibilidade do status" (o usuário sabe se o envio está processando); para uma navegação, foque em "consistência" e "controle e liberdade do usuário" (existe um jeito óbvio de "desfazer" ou voltar, sem se sentir preso em um fluxo?).
 
-**Exemplo prático:** Um checkout de e-commerce bem desenhado mostra, a cada etapa, em qual das três ou quatro etapas totais o usuário está ("Etapa 2 de 4: Entrega") — isso é visibilidade do status do sistema aplicada diretamente, reduzindo a ansiedade de "quanto falta ainda" e a taxa de abandono de carrinho.
-
+**Exemplo prático:** Uma avaliação heurística é uma auditoria com checklist: você percorre as páginas e, para cada uma das dez heurísticas, procura onde ela aparece (ou falta). Esta é a da Casa Brasa, com a evidência no código:
+```
+Heurística                         Onde aparece no site                          Evidência no código
+1  Visibilidade do status          Cardápio avisa "11 itens em Todos";           role="status" em #status-cardapio
+                                   formulário confirma o envio                   e em #status-form
+2  Correspondência com o mundo     "Cardápio", "Como chegar", preço em R$ 7,00    Intl.NumberFormat('pt-BR', ...)
+3  Controle e liberdade            Esc fecha menu e diálogo; "Entendi" fecha     keydown Escape; <form method="dialog">
+4  Consistência e padrões          Mesmo cabeçalho, rodapé e botões nas páginas  .btn--primario, .site-header
+5  Prevenção de erros              Campo de e-mail, telefone com padrão,         type="email", pattern, required
+                                   assunto com opção vazia
+6  Reconhecer em vez de lembrar    Rótulos sempre visíveis; migalhas             <label for>, .migalhas
+7  Flexibilidade e eficiência      Preenchimento automático; filtros; skip link  autocomplete="email"
+8  Estética e minimalismo          Uma ação primária por tela; sem carrossel     briefing da aula 1.1
+9  Ajudar a corrigir erros         Mensagem diz o problema e a correção          MENSAGENS em js/main.js
+10 Ajuda e documentação            Diálogo "Como encomendar grãos"               #dialogo-pedido
+```
+Duas dessas evidências, no código do `js/main.js`:
+```js
+// js/main.js
+const MENSAGENS = {
+  nome: { valueMissing: 'Conte como podemos te chamar.', tooShort: 'Use pelo menos 2 letras.' },
+  email: {
+    valueMissing: 'Informe um e-mail para a resposta.',
+    typeMismatch: 'Esse e-mail não parece válido: confira o @ e o final (.com.br).',
+  },
+```
+```js
+// js/main.js
+status.textContent = `${visiveis.length} ${visiveis.length === 1 ? 'item' : 'itens'} em "${CATEGORIAS[categoria]}".`;
+```
+A linha de status do cardápio é a heurística 1 aplicada: sem ela, quem usa leitor de tela clicaria em "Cafés" e não saberia se o filtro funcionou; com ela, ouve "4 itens em Cafés". As mensagens do formulário são a heurística 9: dizem o que houve ("não parece válido") e o que fazer ("confira o @ e o final"), sem código de erro. O procedimento para a sua avaliação é o mesmo: percorra cada página, anote cada falha da heurística correspondente com uma gravidade (cosmética, importante, bloqueante) e conserte primeiro as bloqueantes. Cinco pessoas testando encontram a maior parte dos problemas de usabilidade de uma página, segundo a pesquisa de Jakob Nielsen.
 **Contraexemplo:** Formulários que só mostram todos os erros de validação depois que o usuário clica em "enviar" — sem feedback em tempo real enquanto preenche — violam diretamente o princípio de prevenção de erros, forçando o usuário a descobrir problemas só no fim, depois de já ter investido tempo preenchendo tudo.
 
 **Erro comum:** Confundir "seguir uma heurística" com "copiar literalmente a interface de outro site que a segue bem" — as heurísticas são princípios a interpretar no contexto do seu produto, não um template visual a replicar sem adaptação.
 
-**Exercício de fixação:** Escolha um app ou site que você usa e ache frustrante, e identifique explicitamente qual das 10 heurísticas de Nielsen ele está violando — escreva em uma frase o que mudaria para corrigir.
-
+**Exercício de fixação:** Escolha um app ou site que você usa e ache frustrante, e identifique explicitamente qual das 10 heurísticas de Nielsen ele está violando — escreva em uma frase o que mudaria para corrigir. Marco do projeto: faça a avaliação heurística de `meu-site` com a tabela de dez linhas, com a evidência (ou a falta dela) em cada uma e a gravidade das falhas. Corrija as bloqueantes antes de seguir.
 **Para ir além:** Leia o artigo original "10 Usability Heuristics for User Interface Design" no site do Nielsen Norman Group, com exemplos visuais de cada princípio.
 
 ---
@@ -763,14 +945,32 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Ao iniciar o design de uma nova página, defina a grade (número de colunas, largura máxima do conteúdo, gutter) antes de posicionar qualquer elemento — isso evita a tentação de alinhar "no olho", que produz inconsistências sutis, mas perceptíveis, entre seções diferentes da mesma página.
 
-**Exemplo prático:** Um site de conteúdo bem estruturado usa uma grade de 12 colunas onde o artigo principal ocupa 8 colunas (correspondendo a uma largura de leitura confortável) e uma barra lateral de conteúdo relacionado ocupa as 4 colunas restantes — a proporção não é arbitrária, é derivada da grade definida antes do conteúdo específico daquela página.
+**Exemplo prático:** A hierarquia do topo da Casa Brasa se constrói com quatro variáveis ao mesmo tempo (tamanho, peso, cor e espaço), e o ritmo de espaçamento vem de uma escala:
+```css
+/* css/style.css */
+.eyebrow {
+  margin-bottom: var(--espaco-2);
+  color: var(--cor-primaria);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
+.section {
+  padding-block: var(--espaco-8);
+}
+
+.stack > * + * {
+  margin-top: var(--espaco-4); /* espaçamento vertical entre irmãos, sem margem em cada item */
+}
+```
+A leitura do topo da página inicial acontece em quatro níveis, sem ler uma palavra: a linha pequena em maiúsculas e cor da marca ("cafeteria e torrefação artesanal", nível 4, contexto), o título grande em fonte com serifa (nível 1, a promessa), o parágrafo de apoio (nível 3) e os dois botões, o primeiro preenchido e o segundo só com contorno (nível 2, a ação, com uma única ação primária). A distância entre as coisas também comunica, e cresce a cada nível: 0,5rem entre o título e o texto de um card, 1,5rem de respiro interno e entre um card e outro, e 4,5rem em cima e embaixo de cada seção. Isso agrupa por proximidade (o que está perto pertence junto) e dá fôlego entre os assuntos. Todos os espaços são degraus da escala (`--espaco-1` a `--espaco-8`) e a classe `.stack` aplica o espaço vertical entre irmãos de uma vez só, sem margem em cada elemento. Quanto à grade, o site não precisa de 12 colunas: o `.container` fixa a margem esquerda comum a tudo, o `auto-fit` divide as galerias e `2fr 1fr` define o formulário e a lateral, e o resultado é que todos os blocos se alinham à mesma borda. Para auditar a hierarquia da sua página, aplique o teste de apertar os olhos: se, borrando a tela, ainda dá para ver a ordem de leitura, ela funciona.
 **Contraexemplo:** Páginas construídas sem grade formal frequentemente têm seções com larguras de conteúdo ligeiramente diferentes entre si (720px aqui, 740px ali) — imperceptível isoladamente, mas perceptível como "desalinhamento" ao rolar a página inteira, mesmo que o usuário não consiga articular exatamente o motivo do desconforto visual.
 
 **Erro comum:** Aplicar a mesma grade de 12 colunas rigidamente em desktop e mobile, sem adaptar — em telas estreitas, uma grade de 12 colunas geralmente colapsa para 4 ou até 1 coluna efetiva, e insistir na estrutura original produz colunas absurdamente estreitas.
 
-**Exercício de fixação:** Pegue uma página com múltiplas seções de larguras "no olho" e realinhe todo o conteúdo usando uma grade explícita de 12 colunas com CSS Grid, documentando quantas colunas cada seção ocupa.
-
+**Exercício de fixação:** Pegue uma página com múltiplas seções de larguras "no olho" e realinhe todo o conteúdo usando uma grade explícita de 12 colunas com CSS Grid, documentando quantas colunas cada seção ocupa. Marco do projeto: refaça o topo de `meu-site` com quatro níveis (linha de contexto, título, apoio, ação), uma única ação primária, e aplique a escala de espaços entre blocos. Aperte os olhos (ou aplique blur no DevTools) e confira se a ordem de leitura sobrevive.
 **Para ir além:** Explore o "8-point grid system", convenção de espaçamento (não confundir com grade de colunas) onde todos os valores de espaçamento são múltiplos de 8px, amplamente adotada em design systems de produtos digitais.
 
 ---
@@ -783,14 +983,42 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Ao começar um projeto novo, resista ao impulso de abrir o Figma direto em alta fidelidade (cores finais, fontes decididas) — comece com wireframes literalmente em escala de cinza, usando apenas retângulos e texto placeholder, e valide a estrutura com quem vai usar ou aprovar o produto antes de investir em qualquer decisão visual. Só avance para fidelidade média (tipografia real, mas cores ainda neutras) depois que a estrutura estiver validada, e só para fidelidade alta depois disso.
 
-**Exemplo prático:** Uma equipe validando o fluxo de checkout de um e-commerce apresenta primeiro um protótipo em wireframe, clicável (usando os recursos de prototipagem do Figma), testando com usuários reais se a sequência de etapas faz sentido — só depois de confirmar que o fluxo funciona é que o design visual final (cores, imagens, microinterações) é aplicado.
-
+**Exemplo prático:** O wireframe da página inicial da Casa Brasa foi desenhado em baixa fidelidade, em duas larguras, antes de qualquer cor ou fonte:
+```
+Mobile (375)                        Desktop (1440)
++------------------------+          +---------------------------------------------+
+| logo              Menu |          | logo                Início Cardápio ...     |
++------------------------+          +---------------------------------------------+
+| CAFETERIA E TORREFAÇÃO |          | CAFETERIA...             +---------------+  |
+| Café de torra própria, |          | Café de torra própria,   |               |  |
+| feito na hora          |          | feito na hora            |    imagem     |  |
+| [ Ver cardápio ]       |          | [Ver cardápio][Chegar]   |               |  |
+| [ Como chegar  ]       |          |                          +---------------+  |
+| +--------------------+ |          +---------------------------------------------+
+| |       imagem       | |          | POR QUE A CASA BRASA                        |
+| +--------------------+ |          | [ card ]      [ card ]      [ card ]        |
+| POR QUE A CASA BRASA   |          +---------------------------------------------+
+| [ card ]               |          | OS QUERIDINHOS DA CASA                      |
+| [ card ]               |          | [ card ]      [ card ]      [ card ]        |
+| [ card ]               |          +---------------------------------------------+
+| ...                    |          | VENHA TOMAR UM CAFÉ     endereço / horário  |
++------------------------+          +---------------------------------------------+
+```
+Cada caixa do wireframe virou um bloco do HTML e uma classe do CSS, com os mesmos nomes que você usaria no Figma:
+```
+Caixa do wireframe        Elemento no código
+logo + menu               .site-header (aula 2.1)
+texto do topo             .hero__texto
+imagem do topo            .hero__imagem (picture, aula 2.3)
+fileira de cards          .grid.grid--cards (aula 3.3)
+endereço e horário        .duas-colunas com .info-lista
+```
+O wireframe responde a perguntas que o visual esconderia: a ordem do conteúdo no celular (texto antes da imagem, porque a ação vem primeiro), onde ficam os dois botões e o que sai ou entra no desktop. Para fazer o mesmo no Figma: crie dois frames (375×812 e 1440×900), desenhe só com retângulos cinza e texto (sem cor de marca nem imagem), use Auto Layout nos grupos para que o espaçamento seja o mesmo que o CSS terá, transforme o card em Component (assim, mudar um muda todos) e ligue os frames com Prototype para simular o fluxo "início, cardápio, contato". Teste o clicável com pelo menos cinco pessoas antes de escrever código: corrigir um retângulo é muito mais barato do que corrigir uma página.
 **Contraexemplo:** Times que pulam direto para alta fidelidade descobrem problemas estruturais (uma etapa desnecessária no checkout, um campo confuso) só depois de o design "bonito" já estar pronto e aprovado por várias pessoas — nesse ponto, sugerir uma mudança estrutural encontra resistência política, mesmo quando os dados de usabilidade mostram claramente que é necessária.
 
 **Erro comum:** Tratar wireframe como uma etapa burocrática obrigatória a ser feita rápido e mal, em vez de usá-lo de fato para pensar e testar estrutura — um wireframe feito sem cuidado real não cumpre sua função e só adiciona uma etapa sem benefício.
 
-**Exercício de fixação:** Desenhe, em wireframe (papel ou Figma, sem cor nem fonte especial), o fluxo completo de cadastro de um usuário em três telas, e peça para alguém "navegar" pelas telas descrevendo em voz alta o que espera que aconteça em cada clique.
-
+**Exercício de fixação:** Desenhe, em wireframe (papel ou Figma, sem cor nem fonte especial), o fluxo completo de cadastro de um usuário em três telas, e peça para alguém "navegar" pelas telas descrevendo em voz alta o que espera que aconteça em cada clique. Marco do projeto: desenhe o wireframe da página inicial de `meu-site` em mobile e desktop (papel ou Figma), liste qual classe cada caixa vai virar e mostre o wireframe a cinco pessoas, pedindo que apontem onde clicariam para realizar a ação principal.
 **Para ir além:** Explore os recursos de prototipagem interativa do Figma (conectar frames com transições) e pesquise sobre "Crazy Eights", técnica rápida de esboço de wireframes em grupo usada em sprints de design.
 
 ---
@@ -803,14 +1031,48 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Ao identificar que o mesmo elemento visual (um card de produto, por exemplo) está sendo desenhado do zero em mais de uma tela, esse é o sinal de que ele deveria virar um componente — a regra prática é: na segunda vez que você for redesenhar algo visualmente idêntico ou quase idêntico a algo que já existe, pare e componentize antes de continuar.
 
-**Exemplo prático:** Um design system básico e funcional para um projeto pequeno pode conter apenas: um componente de botão (com variantes primário/secundário/desabilitado), um componente de campo de input (com variante de erro), e uma paleta de cores e escala tipográfica documentadas — já suficiente para eliminar a maior parte das inconsistências visuais em um produto pequeno a médio.
+**Exemplo prático:** O design system da Casa Brasa é pequeno e fica documentado na página `guia-de-estilo.html`. Um componente completo é o botão, com uma base e duas variantes:
+```css
+/* css/style.css */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-2);
+  min-height: 2.75rem;
+  padding: var(--espaco-2) var(--espaco-5);
+  border: 2px solid transparent;
+  border-radius: var(--raio-md);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
 
+.btn--primario {
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+}
+
+.btn--secundario {
+  border-color: var(--cor-primaria);
+  background: transparent;
+  color: var(--cor-primaria);
+}
+```
+E a página-guia mostra cada variante e cada estado em uso real:
+```html
+<!-- guia-de-estilo.html -->
+<a class="btn btn--primario" href="cardapio.html">Primário</a>
+<a class="btn btn--secundario" href="cardapio.html">Secundário</a>
+<button class="btn btn--primario" type="button" disabled>Desabilitado</button>
+```
+O padrão se repete em todo componente: uma classe base (`.btn`, `.card`, `.campo`, `.badge`, `.alerta`) com o que é comum, e modificadores (`--primario`, `--secundario`, `--sucesso`) com o que varia. Os valores vêm dos tokens, e os estados (`:hover`, `:active`, `:focus-visible`, `[disabled]`) estão definidos uma vez, no próprio componente. Em termos de Atomic Design, os tokens são a matéria-prima, `.btn` e `.badge` são átomos, `.campo` e `.card` são moléculas (juntam átomos), e as seções da página são organismos. O guia funciona como documentação viva e como regra: se um componente não aparece em `guia-de-estilo.html`, ele não deveria existir no site, e uma nova variante só entra no sistema depois de aparecer em pelo menos dois lugares. Abra a página e confira: o mesmo `.btn--primario` do cardápio, do formulário e da página inicial é o desta lista.
 **Contraexemplo:** Produtos que crescem sem design system frequentemente acumulam, ao longo do tempo, dezenas de variações do "mesmo" botão — cantos com raios ligeiramente diferentes, sombras diferentes, paddings diferentes — cada um criado por uma pessoa diferente, em um momento diferente, sem referência a um padrão compartilhado; o retrabalho de unificar isso depois é significativamente mais caro do que teria sido estabelecer o padrão desde o início.
 
 **Erro comum:** Criar um design system extenso e detalhado antes de o produto ter validado seu design básico — investir semanas documentando componentes que ainda vão mudar completamente depois dos primeiros testes com usuários é esforço prematuro; design systems devem crescer organicamente conforme padrões reais emergem, não ser especificados inteiramente do zero no início.
 
-**Exercício de fixação:** Audite um projeto seu (ou um site real) e liste quantas variações visuais diferentes de "botão" você consegue encontrar — depois desenhe uma versão unificada, com variantes claras, que cobriria todos os casos de uso encontrados.
-
+**Exercício de fixação:** Audite um projeto seu (ou um site real) e liste quantas variações visuais diferentes de "botão" você consegue encontrar — depois desenhe uma versão unificada, com variantes claras, que cobriria todos os casos de uso encontrados. Marco do projeto: crie em `meu-site` uma página `guia-de-estilo.html` com os componentes que você já usa (botão com duas variantes e estados, campo com erro, card, aviso) e confira se alguma página usa um estilo que não está no guia. Se usa, ou ele entra no guia ou sai da página.
 **Para ir além:** Explore design systems públicos e documentados, como o Material Design (Google) ou o Human Interface Guidelines (Apple), observando como eles documentam não só a aparência, mas as regras de uso de cada componente.
 
 ---
@@ -823,14 +1085,39 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Ao desenhar qualquer tela nova, comece literalmente redimensionando o frame do Figma para a largura de um celular comum (375px, por exemplo) antes de pensar em desktop — essa restrição artificial mas útil força decisões de priorização que, se adiadas para depois de desenhar em desktop, tendem a nunca acontecer (é sempre mais fácil "cortar" de um design mobile já disciplinado do que "adicionar" disciplina a um design desktop que já cresceu sem restrição).
 
-**Exemplo prático:** Um app de delivery bem desenhado mobile-first mostra, na tela principal de celular, apenas a busca, categorias essenciais e os restaurantes mais relevantes — na versão desktop, o mesmo conteúdo ganha uma barra lateral de filtros adicionais e mais itens visíveis por linha, mas a hierarquia de prioridade (busca e categoria antes de qualquer outra coisa) permanece idêntica entre as duas versões.
+**Exemplo prático:** O menu da Casa Brasa é desenhado começando pelo celular e funciona mesmo se o JavaScript falhar. O HTML tem um botão e a lista de links:
+```html
+<!-- index.html -->
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+<nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+```
+E o CSS decide, pela classe `js`, se o menu vira "gaveta":
+```css
+/* css/style.css */
+.menu-toggle {
+  display: none; /* sem JavaScript o menu já aparece aberto, então o botão não faz sentido */
+  align-items: center;
+  min-height: 2.75rem; /* alvo de toque de pelo menos 44px */
+}
 
+.js .menu-toggle {
+  display: inline-flex;
+}
+
+.js .nav {
+  display: none;
+}
+
+.js .nav[data-aberto="true"] {
+  display: block;
+}
+```
+Sem JavaScript, a página não tem a classe `js`: o botão fica escondido e a lista de links aparece inteira, em coluna; ninguém perde acesso à navegação. Com JavaScript, o `<html>` ganha `js` logo no início da página, o botão aparece e o menu recolhe até ser aberto (o código que alterna o `data-aberto` está na aula 5.3). Essa abordagem se chama melhoria progressiva: a base funciona para todos, e o recurso extra entra por cima. O botão tem 44px de altura (`min-height: 2.75rem`), tamanho mínimo confortável para o polegar; as recomendações da Apple e do Google variam entre 44 e 48 px, e a WCAG 2.2 exige no mínimo 24px. A ordem de desenho também importa: o CSS base descreve a tela pequena, e a partir de 48em o menu vira uma linha horizontal e o botão some. Para testar, use a emulação de dispositivo do DevTools, o modo de rede lenta (Slow 4G) e, principalmente, um celular de verdade nas suas mãos: o alcance do polegar e a luz do sol não aparecem em nenhuma emulação.
 **Contraexemplo:** Sites institucionais adaptados de uma versão desktop antiga, "espremendo" o mesmo conteúdo denso (menu de quinze itens, três colunas de texto, sidebar completa) para caber em uma tela de celular, resultam em experiências mobile visivelmente inferiores — não porque a tecnologia falhou, mas porque as decisões de priorização nunca foram feitas de fato, apenas comprimidas.
 
 **Erro comum:** Tratar "responsivo" como sinônimo de "funciona sem quebrar visualmente em qualquer tamanho de tela" — responsividade técnica sem repensar prioridade de conteúdo produz um site que não quebra, mas também não é bom em nenhum tamanho de tela específico.
 
-**Exercício de fixação:** Pegue uma homepage desktop existente (sua ou de um site que admire) e redesenhe a versão mobile do zero, decidindo ativamente o que cortar, o que simplificar e o que manter — sem apenas encolher os elementos existentes.
-
+**Exercício de fixação:** Pegue uma homepage desktop existente (sua ou de um site que admire) e redesenhe a versão mobile do zero, decidindo ativamente o que cortar, o que simplificar e o que manter — sem apenas encolher os elementos existentes. Marco do projeto: implemente em `meu-site` o menu que recolhe no celular com a classe `js` (botão com `aria-expanded` e lista com `data-aberto`), com alvos de toque de 44px. Desligue o JavaScript no DevTools (Command Menu, Disable JavaScript) e confirme que a navegação continua inteira na tela.
 **Para ir além:** Leia "Mobile First", de Luke Wroblewski, o livro que popularizou o termo e a filosofia por trás dele.
 
 ---
@@ -843,14 +1130,34 @@ Essa transição sutil de "levantar" o botão ao passar o mouse, combinada com r
 
 **Aprofundamento tático:** Para cada texto de botão, substitua verbos genéricos ("Enviar", "Confirmar", "OK") por verbos que descrevem especificamente o resultado da ação ("Criar conta", "Finalizar compra", "Agendar horário") — o texto do botão deveria, sozinho, completar a frase "eu quero ___" de forma clara. Para mensagens de erro, siga a estrutura: o que aconteceu (em linguagem simples) + o que fazer a seguir — nunca apenas um dos dois.
 
-**Exemplo prático:** Em vez de "Erro 422: campo inválido", uma mensagem de erro bem escrita diz "Esse e-mail não parece válido — confira se não falta o @ ou o final (.com)" — específica, sem jargão técnico, e já sugerindo a correção mais provável.
-
+**Exemplo prático:** Toda frase do site da Casa Brasa foi escrita como interface, e não como enfeite. Estas são as trocas feitas em relação ao texto "automático" de cada situação:
+```
+Situação            Texto genérico            Texto escrito para a Casa Brasa
+Botão do formulário Enviar                    Enviar mensagem
+Botão da home       Saiba mais                Ver cardápio
+Erro de e-mail      Erro: campo inválido      Esse e-mail não parece válido: confira o @ e o final (.com.br).
+Carregando          Aguarde...                Carregando o cardápio…
+Falha de rede       Erro 500                  Não foi possível carregar o cardápio agora. Atualize a página em instantes.
+Sucesso             Operação concluída        Mensagem enviada! Respondemos em até 1 dia útil.
+```
+Os estados de carregamento e de falha do cardápio, em `js/main.js`:
+```js
+// js/main.js
+status.textContent = 'Carregando o cardápio…';
+...
+status.textContent = 'Não foi possível carregar o cardápio agora. Atualize a página em instantes.';
+```
+E a autorização do formulário, escrita no tom da marca, em `contato.html`:
+```html
+<!-- contato.html -->
+<label for="consentimento">Autorizo a Casa Brasa a usar meus dados somente para responder esta mensagem.</label>
+```
+As quatro regras aplicadas: o botão diz a ação e o objeto ("Enviar mensagem", "Ver cardápio"), e não um verbo solto; a mensagem de erro diz o que aconteceu e o que fazer, sem culpar a pessoa e sem jargão ("campo inválido", "erro 500"); o estado de espera diz o que está carregando; e a confirmação diz o que acontece depois ("respondemos em até 1 dia útil"). A voz é a mesma em todas as frases: direta, acolhedora e em segunda pessoa, como uma pessoa da casa falaria no balcão. Repare também em onde o texto mora: as mensagens do formulário ficam reunidas num único objeto (`MENSAGENS`), o que facilita revisar o tom de uma só vez e, se um dia o site ganhar outro idioma, traduzir sem caçar frases espalhadas pelo código.
 **Contraexemplo:** Estados vazios genéricos ("Nenhum resultado encontrado") desperdiçam uma oportunidade de orientar o próximo passo — comparado a "Nenhum pedido ainda. Que tal explorar nossos produtos em destaque?" (com um link para a ação sugerida), a primeira versão deixa o usuário sem saber o que fazer a seguir, aumentando a chance de ele simplesmente sair.
 
 **Erro comum:** Escrever microcopy só no fim do projeto, como um preenchimento rápido de texto genérico ("Lorem ipsum" nunca deveria chegar à versão final, mas frequentemente textos igualmente genéricos como "Clique aqui" tomam esse lugar) — microcopy deveria ser escrito com a mesma antecedência e cuidado que o layout.
 
-**Exercício de fixação:** Pegue cinco textos de botão genéricos de um projeto seu ("Enviar", "OK", "Confirmar") e reescreva cada um para descrever especificamente o resultado da ação.
-
+**Exercício de fixação:** Pegue cinco textos de botão genéricos de um projeto seu ("Enviar", "OK", "Confirmar") e reescreva cada um para descrever especificamente o resultado da ação. Marco do projeto: reescreva os textos de `meu-site` na tabela de duas colunas (genérico e específico) para botões, erros, carregamento, falha e confirmação, no tom de voz do seu negócio, e aplique-os no HTML e no JavaScript.
 **Para ir além:** Leia "Nicely Said", de Nicole Fenton e Kate Kiefer Lee, referência prática sobre escrita de interface, e explore o guia de voz e tom do Mailchimp (Content Style Guide), um dos mais citados publicamente na indústria.
 
 ---
