@@ -15,7 +15,7 @@ const COURSES = {
     md: 'curso-webdesign.md',
     title: 'Curso de Web Design: do Zero ao Avançado',
     description:
-      '7 módulos, 42 aulas e glossário de 27 termos — de HTML semântico e CSS a UI/UX, JavaScript, performance, acessibilidade e carreira, com frameworks consagrados aplicados a exemplos reais.',
+      '7 módulos, 42 aulas e glossário de 27 termos — de HTML semântico e CSS a UI/UX, JavaScript, performance, acessibilidade e carreira, com um site completo construído e publicado ao longo das aulas.',
   },
   fullstack: {
     md: 'curso-fullstack.md',

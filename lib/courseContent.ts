@@ -15,6 +15,8 @@ export interface CourseContent {
   authorities: { name: string; note: string }[];
   trustText: string;
   faq: { question: string; answer: string }[];
+  /** Projeto-fio do curso: aparece como seção na landing, com link para a versão pronta. */
+  project?: { title: string; text: string; href: string; label: string };
 }
 
 const ICON_CHECK = 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z';
@@ -105,7 +107,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
       '7 módulos, 42 aulas — HTML semântico, CSS, UI/UX, JavaScript, performance e acessibilidade com frameworks consagrados e exercícios práticos.',
     heroTitle: 'Web design não é deixar bonito. É resolver o problema de quem usa — e saber construir a solução.',
     heroText:
-      'de HTML semântico e CSS a UI/UX, JavaScript, performance e acessibilidade, com frameworks consagrados traduzidos em exercícios práticos. Do "o que é web design de verdade" até a carreira.',
+      'de HTML semântico e CSS a UI/UX, JavaScript, performance e acessibilidade, construindo um site completo, aula por aula, até publicá-lo. Do "o que é web design de verdade" até a carreira.',
     ctaTitle: 'Site bonito que ninguém consegue usar não vende.',
     ctaText: 'A diferença entre decorar uma página e projetar uma experiência está em 7 módulos.',
     benefitsSubtitle: 'Não é lista de ferramentas — é o que muda na qualidade dos sites que você constrói.',
@@ -123,7 +125,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
       {
         iconPath: ICON_CHART,
         title: 'Rápido, acessível e publicado',
-        description: 'Meça performance e acessibilidade com critérios reais e coloque o site no ar com segurança.',
+        description: 'Meça performance e acessibilidade com critérios reais e publique o seu site de verdade, com domínio e deploy automático.',
       },
     ],
     modulesSubtitle: '42 aulas organizadas numa sequência que vai dos fundamentos à estratégia e carreira.',
@@ -157,9 +159,20 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
         answer:
           'Não. Um editor de texto gratuito e um navegador bastam para os exercícios; as ferramentas opcionais são indicadas nas aulas.',
       },
+      {
+        question: 'Vou terminar o curso com um site pronto?',
+        answer:
+          'Sim. O curso constrói, aula por aula, o site de uma cafeteria fictícia (a Casa Brasa), e cada exercício traz o marco do seu próprio site. No fim do módulo 6, ele está publicado. A versão de referência fica aberta para você comparar com a sua a qualquer momento.',
+      },
       FAQ_TIME,
       FAQ_ACCESS,
     ],
+    project: {
+      title: 'O site que você constrói no curso',
+      text: 'A Casa Brasa, uma cafeteria fictícia: 4 páginas, guia de estilo, tema claro e escuro, cardápio carregado por JavaScript e formulário validado. Nota 100 em desempenho, acessibilidade e boas práticas no Lighthouse e zero violações no axe-core. Cada aula mostra um trecho real do código com a explicação, e ao final você publica o seu.',
+      href: '/exemplos/webdesign/casa-brasa/index.html',
+      label: 'Ver o site pronto',
+    },
   },
   fullstack: {
     name: 'Full-Stack',

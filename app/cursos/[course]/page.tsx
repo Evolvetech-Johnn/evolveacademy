@@ -86,6 +86,24 @@ export default async function CoursePage({ params }: CoursePageProps) {
           subtitle={content.benefitsSubtitle}
           items={benefits}
         />
+        {content.project && (
+          <section id="projeto" aria-labelledby="projeto-titulo" className="py-10 md:py-14">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 pl-6 sm:pl-8 md:pl-20">
+              <h2 id="projeto-titulo" className="text-2xl md:text-3xl font-bold text-base mb-3">
+                {content.project.title}
+              </h2>
+              <p className="text-text mb-4 max-w-3xl">{content.project.text}</p>
+              <a
+                href={content.project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-accent-primary-strong hover:underline"
+              >
+                {content.project.label} →
+              </a>
+            </div>
+          </section>
+        )}
         <ModuleAccordion
           course={course}
           modules={modules}

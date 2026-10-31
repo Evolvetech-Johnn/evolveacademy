@@ -64,6 +64,7 @@ Acesse [http://localhost:3000](http://localhost:3000)
 - `/cursos/marketing/aulas/[slug]` — aula, com conteúdo completo aberto para qualquer visitante
 - `/meus-cursos` — lista todos os módulos/aulas do curso
 - `/cursos/[course]/glossario` — glossário do curso (lido de `docs/curso-<slug>.md`)
+- `/exemplos/webdesign/casa-brasa/index.html` — site de referência do curso de Web Design (arquivos em `public/exemplos/webdesign/casa-brasa/`, instruções no `LEIAME.md` dele). Os trechos de código das aulas vêm desse site; `npm run check:webdesign` confere se ainda batem, linha a linha.
 - `/dashboard`, `/cursos-admin`, `/settings` — painel administrativo
 - `/sitemap.xml`, `/robots.txt`, `/api/revalidate` (POST, com token)
 
