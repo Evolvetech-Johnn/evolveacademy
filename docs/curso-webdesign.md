@@ -14,14 +14,32 @@
 
 **Aprofundamento tático:** Antes de abrir qualquer ferramenta de design ou editor de código, responda três perguntas, nessa ordem: (1) Quem é a pessoa que vai usar essa página, e o que ela sabe (ou não sabe) ao chegar? (2) Qual é a única ação mais importante que ela deve conseguir fazer nessa tela? (3) O que, na estrutura da página, está competindo pela atenção dela e atrapalhando essa ação? Um erro recorrente de quem está começando é desenhar a homepage inteira antes de decidir qual é a ação prioritária — o resultado são páginas com cinco CTAs diferentes competindo entre si, nenhum vencendo.
 
-**Exemplo prático:** A página inicial do Linear (linear.app) é um exemplo de design reduzido à função: título curto explicando o produto, uma imagem do produto em uso, e um único botão de ação principal. Não existe menu com quinze itens, não existe carrossel de banners — porque a equipe decidiu qual era a única ação que importava (experimentar o produto) e removeu tudo que competia com ela.
+**Exemplo prático:** A partir desta aula, o curso inteiro constrói um mesmo site: o da Casa Brasa, uma cafeteria e torrefação fictícia. A versão pronta fica em /exemplos/webdesign/casa-brasa/index.html, para você comparar com a sua. Antes de abrir o editor, o briefing de três perguntas:
+```
+Briefing: Casa Brasa (cafeteria e torrefação, 1 loja)
 
+1. Quem usa a página e o que sabe ao chegar?
+   Moradores e quem trabalha por perto, no celular, vindos do Google ou do Instagram.
+   Querem saber três coisas: o que tem, quanto custa e se está aberto agora.
+
+2. Qual é a ação mais importante da página inicial?
+   Ver o cardápio. (Visitar a loja é o objetivo do negócio, mas acontece fora do site.)
+
+3. O que compete com essa ação?
+   Texto institucional longo, três chamadas diferentes ("fale conosco", "newsletter",
+   "siga no Instagram") e um carrossel de fotos que empurra o botão para baixo.
+
+Decisões que saem do briefing:
+- O primeiro botão da página é "Ver cardápio" (primário); "Como chegar" é secundário.
+- Horário e endereço ficam na própria página inicial, sem exigir outro clique.
+- Nesta versão não há carrossel, pop-up nem newsletter.
+```
+O briefing não fala de cor, fonte nem ferramenta: ele define quem usa e o que precisa acontecer na tela. Cada decisão vira código nas aulas seguintes: a seção de horário e endereço nasce na estrutura da página (aula 2.1), a ausência de carrossel é uma decisão de hierarquia (aula 4.2) e os dois botões viram o componente de botão do projeto (aula 4.4). Quando alguém pedir "só mais uma chamada na home", volte a esta folha: ela diz qual é a ação que não pode ser atrapalhada.
 **Contraexemplo:** Sites institucionais de empresas de médio porte frequentemente têm homepages com seis seções, três chamadas para ação diferentes ("fale conosco", "baixe nosso catálogo", "assine a newsletter") e nenhuma hierarquia clara entre elas. O visitante não sabe o que fazer primeiro, e a taxa de conversão sofre — não porque o design é "feio", mas porque ele não decidiu por que existe.
 
 **Erro comum:** Tratar web design como sinônimo de ferramenta ("aprender Figma", "aprender CSS") em vez de tratá-lo como raciocínio sobre usuário e objetivo. A ferramenta é só o meio de expressar uma decisão — sem a decisão certa, a ferramenta mais avançada do mundo produz um site bonito e ineficaz.
 
-**Exercício de fixação:** Escolha um site que você usa com frequência. Identifique qual é a ação principal que a página quer que você tome, e liste três elementos na tela que reforçam essa ação e um elemento que compete com ela.
-
+**Exercício de fixação:** Escolha um site que você usa com frequência. Identifique qual é a ação principal que a página quer que você tome, e liste três elementos na tela que reforçam essa ação e um elemento que compete com ela. Marco do projeto: escreva o briefing de três perguntas do site que você vai construir ao longo do curso (pode ser o da Casa Brasa, adaptado, ou o de um negócio que você conhece) e guarde-o num arquivo `briefing.txt` dentro de uma pasta nova chamada `meu-site`.
 **Para ir além:** Leia os capítulos iniciais de "The Design of Everyday Things", de Don Norman, sobre affordance e feedback. Pesquise também sobre "Don't Make Me Think", de Steve Krug — um dos livros mais citados sobre usabilidade web.
 
 ---
@@ -34,14 +52,39 @@
 
 **Aprofundamento tático:** Ao construir qualquer elemento de interface, pergunte, nessa ordem: primeiro, "isso é conteúdo ou estrutura?" — se for, é HTML. Depois, "isso muda a aparência de algo que já existe?" — se for, é CSS. Só por último, "isso exige reagir a uma ação do usuário ou buscar dados de fora?" — aí, e só aí, é JavaScript. Um menu que abre e fecha ao clicar, por exemplo, pode ser feito majoritariamente com CSS puro (usando `:checked` ou `:focus-within`) sem precisar de uma linha de JavaScript — mais leve, mais rápido, com menos chance de quebrar.
 
-**Exemplo prático:** Um formulário de contato usa HTML para os campos (`<input>`, `<textarea>`), CSS para deixá-los visualmente alinhados e com espaçamento adequado, e JavaScript apenas para validar em tempo real se o e-mail digitado tem formato válido antes de enviar — cada camada fazendo exatamente o que ela faz melhor.
-
+**Exemplo prático:** No projeto da Casa Brasa, cada camada mora no seu próprio arquivo, e a página só diz onde encontrá-los. Esta é a estrutura de pastas do site:
+```
+casa-brasa/
+  index.html            estrutura: o que existe na página (HTML)
+  cardapio.html         (e sobre.html, contato.html)
+  css/
+    tokens.css          valores de design: cores, espaços, tamanhos
+    style.css           aparência: como tudo se parece (CSS)
+  js/
+    main.js             comportamento: o que acontece ao interagir (JavaScript)
+  data/cardapio.json    dados do cardápio
+  img/                  logo e imagens
+```
+E as quatro linhas do `index.html` que ligam as camadas:
+```html
+<!-- index.html -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="js/main.js" defer></script>
+```
+Os dois `<link>` carregam o CSS (os valores primeiro, a aparência depois, porque a aparência usa os valores). O `<script src="js/main.js" defer>` carrega o JavaScript sem travar a página: `defer` manda o navegador baixar o arquivo enquanto monta o HTML e executá-lo só no fim. A linha do meio, curta, acrescenta a classe `js` ao elemento `<html>`; o CSS usa essa classe para saber que o JavaScript está disponível (você verá isso no menu móvel, aula 4.5). Para abrir o site, use um servidor local de dentro da pasta, porque o `fetch` do cardápio (aula 5.5) não funciona abrindo o arquivo direto:
+```bash
+# estudo: servidor local de arquivos estáticos (escolha um)
+npx serve .
+python -m http.server 8000
+```
+Abra o DevTools (F12), vá na aba Network e recarregue a página: a lista mostra `index.html`, `tokens.css`, `style.css`, `main.js`, o logo e a imagem do topo. É exatamente o fluxo da aula: o navegador pede o HTML e, lendo-o, descobre e pede o resto.
 **Contraexemplo:** É comum ver projetos onde toda a estilização é feita via JavaScript, manipulando `style` diretamente no elemento a cada interação, quando um simples toggle de classe CSS resolveria com muito menos código e melhor performance — sintoma de não ter internalizado qual camada resolve qual problema.
 
 **Erro comum:** Aprender as três linguagens isoladamente, sem entender como elas se conectam no navegador — o que leva a copiar códigos prontos sem saber por que funcionam, e a travar na primeira vez que algo quebra.
 
-**Exercício de fixação:** Abra as ferramentas de desenvolvedor do navegador (F12) em um site que você goste, vá na aba "Elements" e identifique: um trecho de HTML puro, uma regra de CSS aplicada a ele, e (na aba "Sources") um arquivo JavaScript carregado pela página.
-
+**Exercício de fixação:** Abra as ferramentas de desenvolvedor do navegador (F12) em um site que você goste, vá na aba "Elements" e identifique: um trecho de HTML puro, uma regra de CSS aplicada a ele, e (na aba "Sources") um arquivo JavaScript carregado pela página. Marco do projeto: dentro de `meu-site`, crie as pastas `css`, `js`, `data` e `img`, os arquivos `index.html`, `css/style.css` e `js/main.js` (podem estar quase vazios) e ligue os dois últimos ao HTML como no exemplo. Abra pelo servidor local e confirme, na aba Network, que os três arquivos carregam com status 200.
 **Para ir além:** Pesquise "critical rendering path" para entender, em detalhe técnico, a sequência exata que o navegador segue entre receber os arquivos e pintar a tela.
 
 ---
@@ -54,27 +97,31 @@
 
 **Aprofundamento tático:** Antes de escrever qualquer conteúdo, garanta que o `<head>` tenha, no mínimo: charset UTF-8, viewport configurado para mobile, um `<title>` descritivo (que aparece na aba do navegador e nos resultados de busca) e uma `<meta name="description">` — ela não afeta ranking diretamente, mas é frequentemente o texto que aparece embaixo do link nos resultados do Google, e influencia diretamente a taxa de clique.
 
-**Exemplo prático:** Um esqueleto mínimo correto:
+**Exemplo prático:** O `<head>` da página inicial da Casa Brasa, com cada linha no lugar e por quê:
 ```html
+<!-- index.html -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nome da página</title>
-  <meta name="description" content="Resumo de uma frase sobre a página.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casa Brasa | Cafeteria e torrefação artesanal</title>
+  <meta name="description" content="Café de torra própria, espresso e coado na hora. Conheça o cardápio, a história e o horário da Casa Brasa.">
+  <link rel="canonical" href="https://casabrasa.example/">
+  <meta name="theme-color" content="#8A3B12">
+  ...
 </head>
-<body></body>
+<body>
+  ...
+</body>
 </html>
 ```
-Esse esqueleto, sozinho, já resolve renderização correta em qualquer navegador e dispositivo, mesmo antes de qualquer conteúdo ser adicionado.
-
+`<!DOCTYPE html>` liga o modo padrão do navegador. `lang="pt-BR"` diz o idioma: leitores de tela escolhem a pronúncia certa e o Google sabe para quem indexar. `charset="UTF-8"` evita acentos quebrados, e o `viewport` faz a página usar a largura real do celular em vez de simular uma tela de desktop. O `<title>` segue o padrão "Página | Marca", com menos de 60 caracteres para não ser cortado no Google; a `description`, com cerca de 150, costuma ser o texto exibido abaixo do link. O `canonical` informa o endereço oficial da página (importante quando o mesmo conteúdo abre por mais de uma URL), e o `theme-color` pinta a barra do navegador no celular com a cor da marca. Cada página do site tem o seu próprio `title` e `description`: títulos repetidos são um dos erros mais comuns em sites pequenos.
 **Contraexemplo:** Páginas sem a meta viewport configurada aparecem, em celulares, como uma versão "encolhida" da versão desktop, forçando o usuário a dar zoom constantemente — um dos motivos mais comuns (e mais fáceis de evitar) de abandono em sites mal configurados.
 
 **Erro comum:** Deixar o atributo `lang` do `<html>` ausente ou errado — isso prejudica leitores de tela (acessibilidade) e a forma como buscadores entendem o idioma do conteúdo.
 
-**Exercício de fixação:** Crie um arquivo `.html` do zero, sem copiar de nenhum template, contendo o esqueleto completo acima mais um `<h1>` com seu nome dentro do `<body>`. Abra no navegador e confira, pela aba, se o título aparece corretamente.
-
+**Exercício de fixação:** Crie um arquivo `.html` do zero, sem copiar de nenhum template, contendo o esqueleto completo acima mais um `<h1>` com seu nome dentro do `<body>`. Abra no navegador e confira, pela aba, se o título aparece corretamente. Marco do projeto: escreva o `<head>` completo do `index.html` de `meu-site` (charset, viewport, `title` no padrão "Página | Marca", `description`, `canonical` e `theme-color`) e, no `<body>`, só um `<h1>` com o nome do seu negócio.
 **Para ir além:** Consulte a documentação do MDN Web Docs sobre a tag `<head>` para conhecer outras meta tags relevantes (Open Graph, para quando o link é compartilhado em redes sociais).
 
 ---
@@ -88,22 +135,33 @@ Esse esqueleto, sozinho, já resolve renderização correta em qualquer navegado
 **Aprofundamento tático:** Sempre que um elemento estiver com tamanho ou posição "errados" e você não souber por quê, abra as ferramentas de desenvolvedor do navegador, selecione o elemento e olhe o diagrama de box model exibido — ele mostra visualmente, com números, cada uma das quatro camadas, e resolve em segundos um problema que poderia levar minutos de tentativa e erro.
 
 **Exemplo prático:**
+As duas primeiras regras do `css/style.css` da Casa Brasa resolvem o espaçamento do site inteiro:
 ```css
-* { box-sizing: border-box; }
+/* css/style.css */
+*,
+*::before,
+*::after {
+  box-sizing: border-box; /* padding e borda entram na largura declarada */
+}
+
+.container {
+  width: min(100% - 2rem, 72rem); /* 1rem de respiro de cada lado, até 72rem */
+  margin-inline: auto;
+}
+
 .card {
-  padding: 16px;
-  border: 1px solid #ccc;
-  margin: 8px;
+  padding: var(--espaco-5);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie);
 }
 ```
-Com `border-box`, um `.card` com `width: 300px` ocupa exatamente 300px totais na tela, com padding e borda descontados internamente — sem essa regra, ele ocuparia 300px de conteúdo mais 32px de padding mais 2px de borda, totalizando 334px, o que raramente é o que se pretendia.
-
+O primeiro bloco aplica `border-box` a todos os elementos (e aos pseudo-elementos `::before` e `::after`): um elemento com `width: 300px` ocupa 300px no total, com padding e borda descontados por dentro. O `.container` é a "caixa" que centraliza o conteúdo: `width: min(100% - 2rem, 72rem)` significa "a largura da tela menos 2rem de respiro, mas nunca mais que 72rem". Num celular de 375px a caixa tem 343px; num monitor grande, 72rem (1152px). `margin-inline: auto` divide a sobra igualmente dos dois lados e centraliza, e `inline` (em vez de `left` e `right`) funciona também em idiomas escritos da direita para a esquerda. Já o `.card` mostra as camadas: `padding` é o respiro interno (1,5rem, valor do token `--espaco-5`), `border` é a linha de 1px e o espaço entre cards não é `margin` em cada um, e sim o `gap` do grid onde eles ficam (aula 3.3). Para conferir, abra o DevTools, selecione um card e olhe o diagrama de box model na aba Computed.
 **Contraexemplo:** Sem `box-sizing: border-box`, é comum ver layouts que "estouram" — elementos que deveriam caber lado a lado em uma linha e acabam quebrando para a linha seguinte, porque a soma real de cada caixa é maior do que a largura definida sugeria.
 
 **Erro comum:** Tentar ajustar layout inteiro mexendo em `margin` quando o problema real está no `padding`, ou vice-versa, sem antes diagnosticar qual das quatro camadas está causando o espaçamento indesejado.
 
-**Exercício de fixação:** Crie três `<div>` com classes diferentes, cada uma com padding, border e margin visivelmente diferentes, e desenhe à mão (papel ou ferramenta de desenho) o diagrama de box model de cada uma antes de conferir no navegador se acertou.
-
+**Exercício de fixação:** Crie três `<div>` com classes diferentes, cada uma com padding, border e margin visivelmente diferentes, e desenhe à mão (papel ou ferramenta de desenho) o diagrama de box model de cada uma antes de conferir no navegador se acertou. Marco do projeto: no `css/style.css` de `meu-site`, escreva o `border-box` global e um `.container` centralizado com `margin-inline: auto`, e envolva o conteúdo do `<body>` em um `<div class="container">`. Redimensione a janela e confira, no DevTools, que a caixa nunca encosta nas bordas da tela.
 **Para ir além:** Pesquise a diferença entre `box-sizing: content-box` e `border-box` na documentação do MDN, incluindo por que `border-box` se tornou o padrão de facto na indústria.
 
 ---
@@ -116,14 +174,45 @@ Com `border-box`, um `.card` com `width: 300px` ocupa exatamente 300px totais na
 
 **Aprofundamento tático:** Defina uma escala tipográfica fixa antes de desenhar qualquer tela — geralmente entre 4 e 6 tamanhos (ex.: 12, 14, 16, 20, 28, 40px) — e use exclusivamente esses valores em todo o projeto, nunca tamanhos arbitrários escolhidos "no olho" tela por tela. Combine no máximo duas famílias tipográficas por projeto (uma para títulos, outra para corpo, ou a mesma família em pesos diferentes) — mais que isso cria ruído visual sem ganho de clareza.
 
-**Exemplo prático:** O site da Apple usa uma escala tipográfica extremamente disciplinada: títulos gigantes (60px+) com peso leve, corpo de texto em torno de 17-19px com alto contraste, e quase nenhuma variação fora dessa escala — o resultado é uma leitura confortável mesmo em páginas de produto com muito texto.
+**Exemplo prático:** A tipografia da Casa Brasa usa uma escala de seis tamanhos e uma regra simples de uso. Os tamanhos ficam em `css/tokens.css`:
+```css
+/* css/tokens.css */
+:root {
+  --texto-sm: 0.875rem;
+  --texto-base: 1rem;
+  --texto-lg: 1.25rem;
+  --texto-xl: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
+  --texto-2xl: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --texto-3xl: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+}
+```
+E o `css/style.css` os aplica ao corpo do texto e aos títulos:
+```css
+/* css/style.css */
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-corpo);
+  font-size: var(--texto-base);
+  line-height: 1.6;
+}
 
+h1 { font-size: var(--texto-3xl); }
+h2 { font-size: var(--texto-2xl); }
+h3 { font-size: var(--texto-lg); }
+
+p {
+  margin: 0 0 var(--espaco-4);
+  max-width: 65ch; /* linha de leitura confortável */
+}
+```
+Unidades `rem` respeitam a preferência de tamanho de fonte de quem usa o navegador (1rem costuma ser 16px, mas quem aumentou a fonte nas configurações recebe o site maior; com `px` essa escolha seria ignorada). A função `clamp(mínimo, ideal, máximo)` faz os títulos crescerem de forma fluida com a largura da tela: o `h1` vai de 2,25rem no celular a 3,75rem no desktop, sem nenhuma media query. O `line-height: 1.6` (sem unidade) dá entrelinha proporcional ao tamanho de cada elemento, e `max-width: 65ch` limita a linha a cerca de 65 caracteres, a faixa em que a leitura de textos longos é mais confortável. A fonte do corpo é a do próprio sistema (nenhum arquivo de fonte para baixar, e o texto aparece imediatamente), e os títulos usam uma fonte com serifa para dar personalidade à marca.
 **Contraexemplo:** Sites institucionais com CSS acumulado ao longo dos anos, sem padronização, costumam ter dezenas de tamanhos de fonte diferentes espalhados (15px aqui, 15.5px ali, 16px acolá) — a diferença é imperceptível ao olho, mas o excesso de valores diferentes é sintoma de ausência de sistema, e dificulta manutenção.
 
 **Erro comum:** Usar apenas negrito ou apenas tamanho para criar hierarquia, ignorando cor e espaçamento — o que limita as combinações possíveis e frequentemente resulta em textos "gritando" (tudo em negrito) sem hierarquia real.
 
-**Exercício de fixação:** Pegue um texto qualquer com título, subtítulo, dois parágrafos e uma citação, e aplique uma escala tipográfica de sua criação (defina os tamanhos antes de aplicar) usando apenas HTML e CSS, sem nenhuma imagem.
-
+**Exercício de fixação:** Pegue um texto qualquer com título, subtítulo, dois parágrafos e uma citação, e aplique uma escala tipográfica de sua criação (defina os tamanhos antes de aplicar) usando apenas HTML e CSS, sem nenhuma imagem. Marco do projeto: copie a escala de seis tamanhos para o `css/style.css` de `meu-site` (por enquanto como valores soltos; na aula 3.5 eles viram variáveis) e aplique `h1`, `h2`, `h3`, corpo e `max-width` no texto. Confira, redimensionando a janela, que o título muda de tamanho sem quebrar o layout.
 **Para ir além:** Pesquise sobre "modular scale" (escala modular tipográfica), técnica que usa proporções matemáticas (como a razão áurea) para gerar escalas tipográficas harmônicas automaticamente.
 
 ---
@@ -136,14 +225,64 @@ Com `border-box`, um `.card` com `width: 300px` ocupa exatamente 300px totais na
 
 **Aprofundamento tático:** Construa a paleta do projeto testando cada combinação texto/fundo que será usada de fato contra o WCAG AA antes de aprovar o design — não depois. Uma prática comum e eficaz: nunca depender apenas de cor para comunicar um estado (erro, sucesso, alerta) — sempre combine cor com um segundo indicador, como ícone ou texto, para que pessoas com daltonismo não percam a informação.
 
-**Exemplo prático:** Formulários bem desenhados marcam um campo com erro em vermelho (cor), mas também adicionam um ícone de alerta e uma mensagem de texto explicando o erro — assim, mesmo alguém que não distingue vermelho de verde entende exatamente o que está errado.
+**Exemplo prático:** A paleta da Casa Brasa foi escolhida e testada antes de qualquer tela ser desenhada. Estas são as cores principais do tema claro em `css/tokens.css`, e o tema escuro logo abaixo:
+```css
+/* css/tokens.css */
+:root {
+  --cor-fundo: #FFF8F0;
+  --cor-texto: #2B1D14;
+  --cor-texto-suave: #5C4636;
+  --cor-primaria: #8A3B12;
+  --cor-sobre-primaria: #FFFFFF;
+}
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cor-fundo: #1B120C;
+    --cor-texto: #F6EADF;
+    --cor-primaria: #F0A868;
+    --cor-sobre-primaria: #1B120C;
+  }
+}
+```
+E a tabela de combinações usadas de verdade, com a razão de contraste calculada (mínimo AA: 4,5 para texto normal e 3 para componentes de interface):
+```
+Combinação (tema claro)                       Razão   Resultado
+texto (#2B1D14) sobre fundo (#FFF8F0)         15,47   AAA
+texto suave (#5C4636) sobre fundo             8,36    AAA
+primária (#8A3B12) sobre fundo (links)        7,34    AAA
+branco sobre primária (texto do botão)        7,73    AAA
+erro (#A31D1D) sobre fundo                    7,25    AAA
+borda de campo (#8A7360) sobre superfície     4,47    passa (mínimo 3 para a borda)
+
+Combinação (tema escuro)                      Razão   Resultado
+texto sobre fundo                             15,59   AAA
+primária (#F0A868) sobre fundo                9,23    AAA
+escuro sobre primária (texto do botão)        9,23    AAA
+```
+Para testar as suas combinações, esta função calcula a razão de contraste pela fórmula da WCAG:
+```js
+// estudo: calculadora de contraste (WCAG 2.x), para você testar a sua paleta
+function luminancia(hex) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contraste(a, b) {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (escuro + 0.05);
+}
+
+contraste('#2B1D14', '#FFF8F0').toFixed(2); // "15.47"
+```
+Duas decisões merecem atenção. Primeiro, o tema escuro não é só "inverter": o botão deixa de ter texto branco sobre marrom e passa a ter texto escuro sobre laranja claro, e cada par foi recalculado. Segundo, a cor sozinha nunca comunica o erro: no `css/style.css`, a mensagem de erro de um campo ganha um ícone "!" por `::before` além do texto e da cor vermelha, de modo que uma pessoa que não distingue vermelho de verde percebe o problema do mesmo jeito.
 **Contraexemplo:** Gráficos que usam apenas cor para diferenciar categorias (linha vermelha vs. linha verde, sem legenda textual nem padrão de traço diferente) são ilegíveis para uma fração relevante dos usuários com daltonismo — problema comum em dashboards e relatórios visuais.
 
 **Erro comum:** Escolher a paleta de cores olhando apenas para a estética em uma tela de alta qualidade, sem nunca testar contraste real ou simular visão com daltonismo (ferramentas do Chrome DevTools permitem essa simulação diretamente).
 
-**Exercício de fixação:** Pegue a paleta de cores do seu projeto atual (ou de um site que admire) e teste, uma a uma, as combinações de texto sobre fundo usadas na prática, usando o WebAIM Contrast Checker. Liste quais combinações falham no nível AA.
-
+**Exercício de fixação:** Pegue a paleta de cores do seu projeto atual (ou de um site que admire) e teste, uma a uma, as combinações de texto sobre fundo usadas na prática, usando o WebAIM Contrast Checker. Liste quais combinações falham no nível AA. Marco do projeto: escolha a paleta de `meu-site` (fundo, texto, texto suave, cor primária e cor do texto sobre a primária), calcule a razão de contraste de cada par que aparecerá na tela e só aprove os que passam de 4,5. Guarde a tabela de razões num arquivo `paleta.txt`.
 **Para ir além:** Leia a seção de "Contraste mínimo" (Success Criterion 1.4.3) da WCAG 2.1 diretamente na especificação, e explore o simulador de daltonismo integrado ao Chrome DevTools (aba Rendering → Emulate vision deficiencies).
 
 ---
@@ -159,29 +298,35 @@ Com `border-box`, um `.card` com `width: 300px` ocupa exatamente 300px totais na
 **Aprofundamento tático:** Antes de escrever `<div>`, pergunte "existe uma tag semântica que já descreve exatamente isso?" — HTML5 oferece `<header>`, `<nav>`, `<main>`, `<article>`, `<section>`, `<aside>`, `<footer>`, `<figure>`, `<time>`, entre outras, cobrindo a maioria dos casos de estrutura de página. Reserve `<div>` e `<span>` para agrupamentos puramente visuais, sem significado semântico próprio.
 
 **Exemplo prático:**
+A estrutura do `<body>` da página inicial da Casa Brasa, reduzida ao esqueleto (as reticências marcam o conteúdo omitido):
 ```html
-<header>
-  <nav>
-    <a href="/">Início</a>
-    <a href="/sobre">Sobre</a>
-  </nav>
-</header>
-<main>
-  <article>
-    <h1>Título do post</h1>
-    <p>Conteúdo...</p>
-  </article>
-</main>
-<footer>© 2026</footer>
-```
-Essa estrutura, sem nenhuma linha de CSS, já é navegável e compreensível por um leitor de tela — um usuário cego consegue pular direto para `<main>` ou `<nav>` usando atalhos do próprio leitor.
+<!-- index.html -->
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
+  <header class="site-header">
+  ...
+      <nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+  ...
+  <main id="conteudo" tabindex="-1">
+    <section class="hero" aria-labelledby="titulo-hero">
+  ...
+          <h1 id="titulo-hero">Café de torra própria, feito na hora para você.</h1>
+  ...
+    <section class="section" aria-labelledby="titulo-porque">
+  ...
+          <article class="card">
+  ...
+  <footer class="site-footer">
+  ...
+</body>
+```
+Cada tag diz o que o trecho é, sem nenhuma linha de CSS. O `<header>` abriga a marca e o `<nav>`; o `<main>` envolve o conteúdo principal, e só existe um por página; cada `<section>` é um bloco temático ligado ao seu título por `aria-labelledby` (a seção ganha um nome e vira um ponto de navegação para leitores de tela); o `<article>` marca um conteúdo que faria sentido sozinho, como o card de um benefício; e o `<footer>` fecha a página. O `<div>` fica reservado para agrupamentos puramente visuais. O primeiro link da página, "Pular para o conteúdo", aponta para `#conteudo`: quem navega por teclado aperta Tab uma vez e pula direto o cabeçalho, em vez de atravessar o menu em todas as páginas; o `tabindex="-1"` no `<main>` permite que ele receba o foco quando o link é acionado. A hierarquia dos títulos também é estrutura: um único `<h1>` por página, seguido de `<h2>` e `<h3>` sem pular níveis.
 **Contraexemplo:** Páginas construídas inteiramente com `<div>` aninhados (o chamado "div soup") funcionam visualmente, mas são uma caixa-preta para leitores de tela e para qualquer ferramenta automatizada — incluindo os próprios bots de busca, que têm mais dificuldade em entender a hierarquia de importância do conteúdo.
 
 **Erro comum:** Usar `<h1>` a `<h6>` pela aparência visual desejada (escolher `<h3>` porque o tamanho de fonte padrão "ficou bom") em vez de pela hierarquia real do conteúdo — hierarquia de cabeçalho deve refletir estrutura lógica, e o tamanho visual deve ser ajustado depois, via CSS.
 
-**Exercício de fixação:** Pegue uma página HTML que você tenha escrito usando `<div>` para tudo e reescreva a estrutura usando as tags semânticas apropriadas, sem mudar a aparência visual final.
-
+**Exercício de fixação:** Pegue uma página HTML que você tenha escrito usando `<div>` para tudo e reescreva a estrutura usando as tags semânticas apropriadas, sem mudar a aparência visual final. Marco do projeto: monte o `<body>` do `index.html` de `meu-site` com skip link, `<header>` com `<nav>`, `<main>` com ao menos duas `<section>` (cada uma com seu `<h2>` ligado por `aria-labelledby`) e `<footer>`. Sem CSS, passe a página por um leitor de tela (NVDA ou VoiceOver) e confira se é possível pular direto para o conteúdo.
 **Para ir além:** Consulte a "HTML5 sectioning elements" no MDN Web Docs e teste sua própria página com um leitor de tela gratuito (NVDA no Windows, VoiceOver no Mac) para sentir na prática a diferença entre HTML semântico e não semântico.
 
 ---
@@ -195,18 +340,38 @@ Essa estrutura, sem nenhuma linha de CSS, já é navegável e compreensível por
 **Aprofundamento tático:** Toda vez que criar um campo de formulário, garanta três coisas antes de estilizar: (1) um `<label>` associado corretamente, nunca apenas um placeholder fazendo esse papel (placeholder desaparece ao digitar, e a pessoa perde a referência do que estava preenchendo); (2) o `type` mais específico disponível para aquele dado; (3) mensagens de erro que aparecem próximas ao campo com problema, não só no topo do formulário, onde é fácil de perder o contexto.
 
 **Exemplo prático:**
+O formulário da página de contato da Casa Brasa, com os campos de nome, e-mail e assunto (a versão completa está em `contato.html`):
 ```html
-<label for="email">E-mail</label>
-<input type="email" id="email" name="email" required>
-```
-Esse par label/input já garante: teclado de e-mail em mobile, validação nativa de formato, foco automático ao clicar no texto "E-mail", e anúncio correto por leitores de tela — sem uma linha de JavaScript.
+<!-- contato.html -->
+<form id="form-contato">
+  <div class="campo">
+    <label for="nome">Nome</label>
+    <input id="nome" name="nome" type="text" autocomplete="name" required minlength="2" aria-describedby="nome-erro">
+    <p class="campo__erro" id="nome-erro"></p>
+  </div>
 
+  <div class="campo">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-dica email-erro">
+    <p class="campo__dica" id="email-dica">Só usamos para responder esta mensagem.</p>
+    <p class="campo__erro" id="email-erro"></p>
+  </div>
+
+  <div class="campo">
+    <label for="assunto">Assunto</label>
+    <select id="assunto" name="assunto" required aria-describedby="assunto-erro">
+      <option value="">Escolha um assunto</option>
+      <option value="graos">Encomenda de grãos</option>
+  ...
+  <button class="btn btn--primario" type="submit">Enviar mensagem</button>
+</form>
+```
+Cada campo segue o mesmo padrão. O `<label for="email">` se liga ao `<input id="email">`: clicar no texto foca o campo e o leitor de tela anuncia "E-mail" ao entrar nele; um placeholder não faria esse papel, porque desaparece ao digitar. O `type` mais específico ativa o teclado certo no celular (`email` mostra o `@`) e a validação nativa do formato. O `autocomplete="name"` e o `autocomplete="email"` deixam o navegador preencher sozinho, o que reduz esforço e é exigência de acessibilidade. `required` e `minlength` são validação declarativa: funcionam sem uma linha de JavaScript. O `aria-describedby` liga o campo à dica e à mensagem de erro, para que o leitor de tela leia essas frases junto com o campo, e o parágrafo de erro começa vazio: só ganha texto quando o JavaScript da aula 5.4 detectar um problema. Repare que o `<select>` tem uma primeira opção de valor vazio ("Escolha um assunto"), o que faz o `required` funcionar: enquanto ela estiver selecionada, o campo é considerado não preenchido.
 **Contraexemplo:** Formulários que usam apenas placeholder como identificação do campo ("Digite seu nome" desaparecendo ao clicar) obrigam quem tem dificuldade de memória de curto prazo, ou que foi interrompido no meio do preenchimento, a apagar o que digitou para lembrar o que aquele campo pedia.
 
 **Erro comum:** Depender exclusivamente de validação via JavaScript, ignorando os atributos nativos do HTML — o que duplica trabalho e ainda falha silenciosamente se o JavaScript não carregar por algum motivo (conexão instável, bloqueador de script).
 
-**Exercício de fixação:** Construa um formulário de cadastro com nome, e-mail, telefone e data de nascimento, usando os tipos de input corretos para cada campo e labels associados corretamente — sem nenhum JavaScript de validação.
-
+**Exercício de fixação:** Construa um formulário de cadastro com nome, e-mail, telefone e data de nascimento, usando os tipos de input corretos para cada campo e labels associados corretamente — sem nenhum JavaScript de validação. Marco do projeto: crie o `contato.html` de `meu-site` com um formulário de nome, e-mail, assunto (`<select>`) e mensagem (`<textarea>`), cada campo com `<label for>`, `type` adequado, `autocomplete` e `required`. Teste no celular (ou na emulação do DevTools) se o teclado de e-mail aparece no campo certo.
 **Para ir além:** Consulte a lista completa de tipos de `<input>` no MDN Web Docs e teste, no seu celular, como cada tipo altera o teclado exibido.
 
 ---
@@ -220,18 +385,30 @@ Esse par label/input já garante: teclado de e-mail em mobile, validação nativ
 **Aprofundamento tático:** Escreva o `alt` pensando em "o que essa imagem comunica, no contexto da página, para alguém que não pode vê-la?" — imagens puramente decorativas (sem informação relevante) devem ter `alt=""` vazio, não omitido, para que leitores de tela as ignorem explicitamente em vez de tentar descrever um nome de arquivo genérico. Aplique `loading="lazy"` em toda imagem que não aparece na primeira tela visível (above the fold).
 
 **Exemplo prático:**
+A imagem do topo da Casa Brasa é a mais importante da página e usa o conjunto completo de atributos:
 ```html
-<img src="produto.webp" alt="Tênis de corrida azul, vista lateral"
-     width="600" height="400" loading="lazy">
+<!-- index.html -->
+<picture>
+  <source type="image/avif" srcset="img/hero-480.avif 480w, img/hero-960.avif 960w, img/hero-1600.avif 1600w" sizes="(min-width: 64em) 36rem, 100vw">
+  <source type="image/webp" srcset="img/hero-480.webp 480w, img/hero-960.webp 960w, img/hero-1600.webp 1600w" sizes="(min-width: 64em) 36rem, 100vw">
+  <img src="img/hero-960.jpg" srcset="img/hero-480.jpg 480w, img/hero-960.jpg 960w, img/hero-1600.jpg 1600w" sizes="(min-width: 64em) 36rem, 100vw"
+       width="1600" height="900" fetchpriority="high"
+       alt="Ilustração de uma xícara de café fumegante sobre fundo marrom, cercada de grãos">
+</picture>
 ```
-Esse `<img>` já resolve: formato leve (WebP), descrição acessível, reserva de espaço evitando layout shift, e carregamento adiado se estiver fora da primeira tela.
-
+Já a foto da página "Sobre", que fica mais abaixo, troca `fetchpriority` por carregamento adiado:
+```html
+<!-- sobre.html -->
+<img src="img/torra-640.jpg" srcset="img/torra-640.jpg 640w, img/torra-1280.jpg 1280w" sizes="(min-width: 64em) 36rem, 100vw"
+     width="1280" height="853" loading="lazy" decoding="async"
+     alt="Ilustração de grãos de café torrados espalhados sobre fundo marrom escuro">
+```
+O `<picture>` oferece o mesmo desenho em três formatos, do mais eficiente para o menos: o navegador usa o primeiro `<source>` que ele entende e, se não entender nenhum, cai no `<img>` em JPEG. O `srcset` lista as versões com a largura de cada uma (`480w`, `960w`, `1600w`) e o `sizes` diz quanto da tela a imagem ocupa (36rem no desktop, a tela inteira no celular), o que permite ao navegador escolher o arquivo certo para cada dispositivo. `width` e `height` reservam o espaço antes do carregamento e evitam o "pulo" do layout. A imagem do topo ganha `fetchpriority="high"` (é a mais visível, deve carregar primeiro) e a da página "Sobre" ganha `loading="lazy"` (só baixa quando o visitante se aproxima). O `alt` descreve o que a imagem comunica para quem não a vê; já o logo do cabeçalho tem `alt=""`, porque o nome "Casa Brasa" está escrito ao lado dele. O ganho é medido: a imagem do topo, na largura de 1600px, pesa 8,8 KB em AVIF, 12,5 KB em WebP e 22,4 KB em JPEG.
 **Contraexemplo:** Sites de e-commerce com dezenas de fotos de produto em JPEG não comprimido, sem `width`/`height` definidos, costumam sofrer de "pulo de layout" visível — o usuário começa a ler um preço e o texto salta para baixo quando a imagem termina de carregar, um dos fatores que mais prejudicam a métrica CLS (Cumulative Layout Shift) do Core Web Vitals.
 
 **Erro comum:** Deixar `alt` vazio (ou ausente) em imagens que carregam informação real, como gráficos ou fotos de produto — isso torna esse conteúdo completamente invisível para quem usa leitor de tela.
 
-**Exercício de fixação:** Pegue cinco imagens de um projeto seu (ou baixadas de um banco gratuito) e escreva, para cada uma, um `alt` que descreva o conteúdo de forma útil em uma frase — depois compare com o que um colega escreveria para as mesmas imagens.
-
+**Exercício de fixação:** Pegue cinco imagens de um projeto seu (ou baixadas de um banco gratuito) e escreva, para cada uma, um `alt` que descreva o conteúdo de forma útil em uma frase — depois compare com o que um colega escreveria para as mesmas imagens. Marco do projeto: coloque uma imagem de destaque no topo do `index.html` de `meu-site` com `width`, `height`, `alt` descritivo e `fetchpriority="high"`; e uma segunda, mais abaixo, com `loading="lazy"`. (Na aula 6.2 você gera as versões AVIF e WebP; por ora, use um JPEG.)
 **Para ir além:** Pesquise sobre o elemento `<picture>` e o atributo `srcset`, que permitem servir imagens de resolução diferente conforme o tamanho da tela do dispositivo, economizando dados em mobile.
 
 ---
@@ -244,14 +421,41 @@ Esse `<img>` já resolve: formato leve (WebP), descrição acessível, reserva d
 
 **Aprofundamento tático:** Antes de desenhar o menu de navegação, mapeie todas as páginas do site em uma lista simples e agrupe-as por tema — o menu deve refletir esse agrupamento, não a ordem em que as páginas foram criadas. Limite o menu principal a 5-7 itens: mais que isso sobrecarrega a memória de curto prazo do usuário (o número mágico de Miller, "sete mais ou menos dois", segue sendo uma referência útil mesmo décadas depois do estudo original).
 
-**Exemplo prático:** Um site de e-commerce bem estruturado organiza o menu por categoria de produto (não por data de cadastro ou por departamento interno da empresa), com breadcrumbs (trilha de navegação, ex. "Início > Roupas > Camisetas") em cada página de produto, permitindo que o usuário entenda instantaneamente onde está e volte facilmente um nível acima.
-
+**Exemplo prático:** A navegação da Casa Brasa cabe em quatro itens, e o mapa do site mostra por quê:
+```
+Início (index.html)
+├── Cardápio (cardapio.html)
+├── Sobre (sobre.html)
+└── Contato (contato.html)
+```
+O menu principal está presente nas quatro páginas, e a página atual se identifica por um atributo:
+```html
+<!-- cardapio.html -->
+<nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+  <ul>
+    <li><a href="index.html">Início</a></li>
+    <li><a href="cardapio.html" aria-current="page">Cardápio</a></li>
+    <li><a href="sobre.html">Sobre</a></li>
+    <li><a href="contato.html">Contato</a></li>
+  </ul>
+</nav>
+```
+Acima do título, a trilha de navegação diz onde a pessoa está e como voltar:
+```html
+<!-- cardapio.html -->
+<nav class="migalhas" aria-label="Você está aqui">
+  <ol>
+    <li><a href="index.html">Início</a></li>
+    <li aria-current="page">Cardápio</li>
+  </ol>
+</nav>
+```
+Quatro itens, com os nomes que o visitante usaria ("Cardápio" e não "Produtos"), ficam bem abaixo do limite de 5 a 7; toda página está a um clique de qualquer outra. O `aria-current="page"` avisa o leitor de tela qual item representa a página atual, e o CSS usa o mesmo atributo para destacá-lo visualmente (`.nav a[aria-current="page"]`), de modo que o destaque nunca fica dessincronizado do significado. As migalhas usam uma lista ordenada (`<ol>`) porque a ordem importa, e cada `<nav>` tem um `aria-label` próprio ("Principal", "Você está aqui", "Rodapé"), para que quem usa leitor de tela distinga as áreas de navegação. Os textos dos links descrevem o destino mesmo fora de contexto: "Ver cardápio" e "Como chegar", nunca "clique aqui".
 **Contraexemplo:** Sites institucionais grandes frequentemente têm menus com quinze ou mais itens de primeiro nível, refletindo a estrutura de departamentos internos da empresa em vez da forma como um visitante externo pensa sobre o conteúdo — o resultado é um visitante perdido, que não sabe em qual item clicar.
 
 **Erro comum:** Usar texto genérico em links ("clique aqui", "saiba mais", "veja") sem contexto que sobreviva fora da frase — prejudica SEO e torna a navegação por leitor de tela (que lista links soltos) praticamente inutilizável.
 
-**Exercício de fixação:** Liste todas as páginas de um site seu (ou de um projeto fictício) em uma planilha simples, agrupe-as por tema, e desenhe a estrutura de menu resultante — depois verifique se qualquer página está a mais de três cliques da home.
-
+**Exercício de fixação:** Liste todas as páginas de um site seu (ou de um projeto fictício) em uma planilha simples, agrupe-as por tema, e desenhe a estrutura de menu resultante — depois verifique se qualquer página está a mais de três cliques da home. Marco do projeto: crie as quatro páginas de `meu-site` (início, uma página de conteúdo, outra de conteúdo e contato) com o mesmo `<nav>` em todas e `aria-current="page"` no item certo de cada uma. Adicione migalhas nas páginas internas e confira se qualquer página é alcançável em até dois cliques.
 **Para ir além:** Pesquise sobre "card sorting", técnica de pesquisa de UX onde usuários reais agrupam conteúdos em categorias, usada para validar arquitetura de informação com dados em vez de suposição.
 
 ---
@@ -265,25 +469,42 @@ Esse `<img>` já resolve: formato leve (WebP), descrição acessível, reserva d
 **Aprofundamento tático:** Antes de usar `<table>`, pergunte: "se eu imprimisse esse conteúdo e cortasse cada célula em um pedaço de papel separado, ainda faria sentido comparar linha com linha e coluna com coluna?" Se sim, é tabela de verdade. Se a resposta for "não, isso é só um jeito de alinhar coisas na tela", a estrutura correta é outra.
 
 **Exemplo prático:**
+A tabela de grãos da página de cardápio da Casa Brasa é um caso legítimo de dado tabular: três atributos de cada origem para comparar lado a lado.
 ```html
-<table>
-  <caption>Planos de assinatura</caption>
-  <thead>
-    <tr><th scope="col">Plano</th><th scope="col">Preço</th></tr>
-  </thead>
-  <tbody>
-    <tr><th scope="row">Básico</th><td>R$ 29/mês</td></tr>
-  </tbody>
-</table>
+<!-- cardapio.html -->
+<section class="tabela-wrap" tabindex="0" aria-labelledby="graos">
+  <table>
+    <caption>Preços dos grãos por embalagem</caption>
+    <thead>
+      <tr>
+        <th scope="col">Origem</th>
+        <th scope="col">Perfil de sabor</th>
+        <th scope="col" class="num">250 g</th>
+        <th scope="col" class="num">1 kg</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Mantiqueira (MG)</th><td>Chocolate e nozes</td><td class="num">R$&nbsp;38,00</td><td class="num">R$&nbsp;140,00</td></tr>
+  ...
 ```
-Essa tabela de comparação de planos é um caso legítimo de dado tabular, e o `scope` garante que um leitor de tela anuncie corretamente "Plano: Básico, Preço: R$29/mês" ao navegar célula por célula.
+E o CSS que a deixa legível, inclusive no celular:
+```css
+/* css/style.css */
+.tabela-wrap {
+  overflow-x: auto; /* em tela estreita a tabela rola dentro da caixa, não a página */
+}
 
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums; /* algarismos do mesmo tamanho: preços alinham */
+}
+```
+O `<caption>` dá nome à tabela; `<thead>` e `<tbody>` separam o cabeçalho dos dados; `<th scope="col">` marca os cabeçalhos de coluna e `<th scope="row">` o cabeçalho de cada linha (a origem), o que faz o leitor de tela anunciar "Mantiqueira, 250 g: R$ 38,00" ao navegar pelas células. A classe `num` alinha os preços à direita, e `tabular-nums` faz todos os algarismos terem a mesma largura, então as casas decimais se alinham em coluna. Como a tabela tem largura mínima de 30rem, num celular ela ficaria cortada: o `<section>` em volta com `overflow-x: auto` faz a tabela rolar horizontalmente dentro da própria caixa, sem criar rolagem na página inteira, e o `tabindex="0"` permite que quem navega por teclado role essa caixa com as setas. O cardápio de bebidas e doces, por outro lado, não é uma tabela: cada item é um cartão independente com nome, descrição e preço, que o visitante lê um de cada vez, e não compara.
 **Contraexemplo:** Sites antigos que ainda usam `<table>` aninhadas para posicionar logotipo, menu e conteúdo lado a lado sofrem para se adaptar a telas menores — a tabela não "quebra linha" de forma fluida como um layout Flexbox ou Grid faria, exigindo scroll horizontal incômodo em mobile.
 
 **Erro comum:** Usar `<div>` estilizado como se fosse tabela para dados genuinamente tabulares (evitando `<table>` por achar a tag "antiquada") — isso remove a semântica que leitores de tela e ferramentas de acessibilidade dependem para interpretar dados em grade corretamente.
 
-**Exercício de fixação:** Pegue um conjunto de dados reais (por exemplo, uma tabela de preços ou horários) e marque corretamente com `<table>`, `<thead>`, `<tbody>`, `<th scope="col">` e `<caption>`.
-
+**Exercício de fixação:** Pegue um conjunto de dados reais (por exemplo, uma tabela de preços ou horários) e marque corretamente com `<table>`, `<thead>`, `<tbody>`, `<th scope="col">` e `<caption>`. Marco do projeto: acrescente a `meu-site` uma tabela de dados reais do seu negócio (preços, planos ou horários), com `<caption>`, `<thead>`, `<th scope>` e uma classe para alinhar números. Estreite a janela a 375px e confirme que a tabela rola dentro da caixa, sem criar rolagem horizontal na página.
 **Para ir além:** Consulte o guia de acessibilidade de tabelas do WebAIM, que detalha padrões para tabelas complexas com múltiplos níveis de cabeçalho.
 
 ---
@@ -296,14 +517,38 @@ Essa tabela de comparação de planos é um caso legítimo de dado tabular, e o 
 
 **Aprofundamento tático:** ARIA deve ser usado como último recurso, não como primeira escolha — a regra de ouro da acessibilidade web é "no ARIA is better than bad ARIA": se existe uma tag HTML semântica nativa que já carrega o papel necessário (como `<nav>` em vez de `<div role="navigation">`), use a tag nativa. Reserve atributos ARIA (`aria-label`, `aria-expanded`, `aria-hidden`) para casos onde o HTML puro não é suficiente — como um menu que abre/fecha, onde `aria-expanded="true/false"` comunica o estado atual ao leitor de tela.
 
-**Exemplo prático:** Um menu mobile do tipo "hamburguer" bem construído usa `<button aria-expanded="false" aria-controls="menu-mobile">` no ícone de abrir, atualizando `aria-expanded` para `"true"` via JavaScript quando o menu abre — isso permite que um usuário de leitor de tela saiba se o menu está aberto ou fechado, informação que seria invisível olhando só o HTML visual.
-
+**Exemplo prático:** A mesma estrutura que ajuda o Google ajuda quem usa leitor de tela. Na Casa Brasa, o `<head>` da página inicial carrega, além do título e da descrição, as etiquetas que controlam como o link aparece quando é compartilhado:
+```html
+<!-- index.html -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Casa Brasa">
+<meta property="og:title" content="Casa Brasa | Cafeteria e torrefação artesanal">
+<meta property="og:description" content="Café de torra própria, espresso e coado na hora.">
+<meta property="og:url" content="https://casabrasa.example/">
+<meta property="og:image" content="https://casabrasa.example/img/hero-1600.jpg">
+```
+O esqueleto de títulos da página inicial, que você pode conferir com uma extensão como o HeadingsMap, é este:
+```
+h1  Café de torra própria, feito na hora para você.
+  h2  Por que a Casa Brasa
+    h3  Torra própria · Origem conhecida · Feito na hora
+  h2  Os queridinhos da casa
+    h3  Espresso da Casa · Cold brew · Bolo de fubá com goiabada
+  h2  Venha tomar um café
+```
+E os poucos atributos ARIA do site, todos nos pontos em que o HTML puro não basta:
+```html
+<!-- index.html -->
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+<nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+```
+As etiquetas `og:` (Open Graph) definem título, descrição e imagem do cartão que WhatsApp, LinkedIn e outras redes mostram ao colar o endereço: sem elas, cada rede adivinha. O esqueleto de títulos mostra a regra: um `<h1>`, `<h2>` para as seções e `<h3>` para os itens, sem pular níveis, o que serve ao buscador (entende a estrutura) e ao leitor de tela (lista os títulos para a pessoa pular de seção em seção). Já o ARIA aparece pouco, de propósito: o `<nav>`, o `<main>`, o `<button>` e o `<label>` já carregam seus papéis nativamente, e só o botão de menu precisa de `aria-expanded` (aberto ou fechado) e `aria-controls` (qual elemento ele controla), informações que o HTML sozinho não expressa. A regra de ouro é essa: sem ARIA é melhor do que ARIA mal aplicado.
 **Contraexemplo:** Sites otimizados apenas para SEO técnico (título, meta description, palavras-chave) mas com HTML não semântico e sem nenhum atributo ARIA aparecem bem no Google, mas são praticamente inutilizáveis por usuários de leitor de tela — SEO e acessibilidade não são a mesma coisa, mas compartilham fundação, e ignorar uma enquanto se otimiza a outra deixa metade do trabalho pela metade.
 
 **Erro comum:** Adicionar `aria-label` em excesso, em elementos que já têm texto visível claro — ARIA mal aplicado pode piorar a experiência de leitor de tela, sobrepondo ou contradizendo informação que já estava correta no HTML nativo.
 
-**Exercício de fixação:** Audite uma página sua com a ferramenta Lighthouse do Chrome DevTools (aba Accessibility e aba SEO) e corrija os três problemas de maior prioridade apontados em cada categoria.
-
+**Exercício de fixação:** Audite uma página sua com a ferramenta Lighthouse do Chrome DevTools (aba Accessibility e aba SEO) e corrija os três problemas de maior prioridade apontados em cada categoria. Marco do projeto: complete o `<head>` de cada página de `meu-site` com as etiquetas `og:title`, `og:description`, `og:url` e `og:image` e confira o esqueleto de títulos (um `<h1>`, sem pular níveis). Rode o Lighthouse (abas Accessibility e SEO) e corrija os três principais problemas de cada categoria.
 **Para ir além:** Consulte o guia "Using ARIA" do W3C, especialmente a seção de regras de uso, e o checklist de SEO on-page do Google Search Central.
 
 ---
