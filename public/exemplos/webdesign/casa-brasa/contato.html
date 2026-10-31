@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contato | Casa Brasa</title>
+  <meta name="description" content="Fale com a Casa Brasa: dúvidas, encomenda de grãos e eventos. Respondemos em até 1 dia útil.">
+  <link rel="canonical" href="https://casabrasa.example/contato.html">
+  <meta name="theme-color" content="#8A3B12">
+  <meta name="robots" content="noindex"><!-- SITE DE EXEMPLO DO CURSO: remova esta linha ao publicar o seu -->
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Casa Brasa">
+  <meta property="og:title" content="Contato | Casa Brasa">
+  <meta property="og:description" content="Dúvidas, encomenda de grãos e eventos. Respondemos em até 1 dia útil.">
+  <meta property="og:url" content="https://casabrasa.example/contato.html">
+  <meta property="og:image" content="https://casabrasa.example/img/hero-1600.jpg">
+
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="36" height="36">
+        <span>Casa Brasa</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+      <nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+        <ul>
+          <li><a href="index.html">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="contato.html" aria-current="page">Contato</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1" class="section">
+    <div class="container">
+      <nav class="migalhas" aria-label="Você está aqui">
+        <ol>
+          <li><a href="index.html">Início</a></li>
+          <li aria-current="page">Contato</li>
+        </ol>
+      </nav>
+
+      <h1>Fale com a gente</h1>
+      <p>Dúvida, encomenda de grãos ou evento? Preencha o formulário e respondemos em até 1 dia útil.</p>
+
+      <div class="contato-grid">
+        <form id="form-contato">
+          <div class="campo">
+            <label for="nome">Nome</label>
+            <input id="nome" name="nome" type="text" autocomplete="name" required minlength="2" aria-describedby="nome-erro">
+            <p class="campo__erro" id="nome-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-dica email-erro">
+            <p class="campo__dica" id="email-dica">Só usamos para responder esta mensagem.</p>
+            <p class="campo__erro" id="email-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="telefone">Telefone (opcional)</label>
+            <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" pattern="\(?\d{2}\)?\s?9?\d{4}-?\d{4}" aria-describedby="telefone-dica telefone-erro">
+            <p class="campo__dica" id="telefone-dica">Com DDD, por exemplo (11) 91234-5678.</p>
+            <p class="campo__erro" id="telefone-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="assunto">Assunto</label>
+            <select id="assunto" name="assunto" required aria-describedby="assunto-erro">
+              <option value="">Escolha um assunto</option>
+              <option value="duvida">Dúvida sobre pedido</option>
+              <option value="graos">Encomenda de grãos</option>
+              <option value="eventos">Eventos e reservas</option>
+              <option value="outro">Outro</option>
+            </select>
+            <p class="campo__erro" id="assunto-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="mensagem">Mensagem</label>
+            <textarea id="mensagem" name="mensagem" required minlength="10" aria-describedby="mensagem-erro"></textarea>
+            <p class="campo__erro" id="mensagem-erro"></p>
+          </div>
+
+          <div class="campo campo--check">
+            <input id="consentimento" name="consentimento" type="checkbox" required aria-describedby="consentimento-erro">
+            <label for="consentimento">Autorizo a Casa Brasa a usar meus dados somente para responder esta mensagem.</label>
+            <p class="campo__erro" id="consentimento-erro"></p>
+          </div>
+
+          <button class="btn btn--primario" type="submit">Enviar mensagem</button>
+          <div id="status-form" class="alerta mt-medio" role="status"></div>
+          <noscript><p class="alerta mt-medio">Para enviar pelo formulário, ative o JavaScript. Se preferir, escreva para contato@casabrasa.example.</p></noscript>
+        </form>
+
+        <aside aria-labelledby="titulo-lateral">
+          <h2 id="titulo-lateral">Prefere passar aqui?</h2>
+          <dl class="info-lista">
+            <dt>Endereço</dt>
+            <dd>Rua das Palmeiras, 120, Centro, Cidade Exemplo (endereço fictício)</dd>
+            <dt>Horário</dt>
+            <dd>Segunda a sexta, das 7h às 19h<br>Sábado, das 8h às 18h<br>Domingo, das 8h às 14h</dd>
+            <dt>E-mail</dt>
+            <dd><a href="mailto:contato@casabrasa.example">contato@casabrasa.example</a></dd>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div>
+        <h2>Casa Brasa</h2>
+        <p>Cafeteria e torrefação artesanal. Site de exemplo construído no curso de Web Design da Evolveacademy.</p>
+      </div>
+      <nav aria-label="Rodapé">
+        <h2>Páginas</h2>
+        <ul>
+          <li><a href="index.html">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="contato.html">Contato</a></li>
+          <li><a href="guia-de-estilo.html">Guia de estilo</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Contato</h2>
+        <p><a href="mailto:contato@casabrasa.example">contato@casabrasa.example</a></p>
+        <p>&copy; 2026 Casa Brasa</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

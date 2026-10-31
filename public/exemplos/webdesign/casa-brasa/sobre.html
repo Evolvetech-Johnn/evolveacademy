@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nossa história | Casa Brasa</title>
+  <meta name="description" content="Como a Casa Brasa nasceu, o que valorizamos e os horários de funcionamento da cafeteria e torrefação.">
+  <link rel="canonical" href="https://casabrasa.example/sobre.html">
+  <meta name="theme-color" content="#8A3B12">
+  <meta name="robots" content="noindex"><!-- SITE DE EXEMPLO DO CURSO: remova esta linha ao publicar o seu -->
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Casa Brasa">
+  <meta property="og:title" content="Nossa história | Casa Brasa">
+  <meta property="og:description" content="Como a Casa Brasa nasceu e o que valorizamos.">
+  <meta property="og:url" content="https://casabrasa.example/sobre.html">
+  <meta property="og:image" content="https://casabrasa.example/img/torra-1280.jpg">
+
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="36" height="36">
+        <span>Casa Brasa</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+      <nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+        <ul>
+          <li><a href="index.html">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html" aria-current="page">Sobre</a></li>
+          <li><a href="contato.html">Contato</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1" class="section">
+    <div class="container">
+      <nav class="migalhas" aria-label="Você está aqui">
+        <ol>
+          <li><a href="index.html">Início</a></li>
+          <li aria-current="page">Sobre</li>
+        </ol>
+      </nav>
+
+      <div class="duas-colunas">
+        <div>
+          <h1>Nossa história</h1>
+          <p>A Casa Brasa começou em 2019 como uma torrefação de garagem: um torrador pequeno, sacas de três produtores de Minas Gerais e a vontade de tomar um café melhor do que o que encontrávamos na cidade.</p>
+          <p>Hoje a garagem virou cafeteria, mas a ideia continua a mesma. Compramos de quem a gente conhece, torramos em lotes pequenos e servimos o café no ponto, sem pressa e sem receita secreta.</p>
+        </div>
+        <figure>
+          <picture>
+            <source type="image/avif" srcset="img/torra-640.avif 640w, img/torra-1280.avif 1280w" sizes="(min-width: 64em) 36rem, 100vw">
+            <source type="image/webp" srcset="img/torra-640.webp 640w, img/torra-1280.webp 1280w" sizes="(min-width: 64em) 36rem, 100vw">
+            <img src="img/torra-640.jpg" srcset="img/torra-640.jpg 640w, img/torra-1280.jpg 1280w" sizes="(min-width: 64em) 36rem, 100vw"
+                 width="1280" height="853" loading="lazy" decoding="async"
+                 alt="Ilustração de grãos de café torrados espalhados sobre fundo marrom escuro">
+          </picture>
+          <figcaption>Grãos recém-torrados: cor uniforme e cheiro de chocolate.</figcaption>
+        </figure>
+      </div>
+
+      <h2 class="mt-grande">O que valorizamos</h2>
+      <div class="grid grid--cards">
+        <article class="card">
+          <h3>Gente antes de grão</h3>
+          <p>Visitamos os produtores e pagamos acima do preço de mercado. Café bom começa em quem planta.</p>
+        </article>
+        <article class="card">
+          <h3>Transparência</h3>
+          <p>Origem, altitude e data da torra em todo pacote. Se não sabemos de onde veio, não vendemos.</p>
+        </article>
+        <article class="card">
+          <h3>Sem desperdício</h3>
+          <p>Borra de café vira adubo e as embalagens podem voltar para a gente com desconto na próxima compra.</p>
+        </article>
+      </div>
+
+      <h2 class="mt-grande">Horário de funcionamento</h2>
+      <section class="tabela-wrap" tabindex="0" aria-label="Horário de funcionamento">
+        <table>
+          <caption>Quando estamos abertos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dia</th>
+              <th scope="col" class="num">Abre</th>
+              <th scope="col" class="num">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Segunda a sexta</th><td class="num">7h</td><td class="num">19h</td></tr>
+            <tr><th scope="row">Sábado</th><td class="num">8h</td><td class="num">18h</td></tr>
+            <tr><th scope="row">Domingo</th><td class="num">8h</td><td class="num">14h</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div>
+        <h2>Casa Brasa</h2>
+        <p>Cafeteria e torrefação artesanal. Site de exemplo construído no curso de Web Design da Evolveacademy.</p>
+      </div>
+      <nav aria-label="Rodapé">
+        <h2>Páginas</h2>
+        <ul>
+          <li><a href="index.html">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="contato.html">Contato</a></li>
+          <li><a href="guia-de-estilo.html">Guia de estilo</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Contato</h2>
+        <p><a href="mailto:contato@casabrasa.example">contato@casabrasa.example</a></p>
+        <p>&copy; 2026 Casa Brasa</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

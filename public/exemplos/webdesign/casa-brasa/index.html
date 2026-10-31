@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casa Brasa | Cafeteria e torrefação artesanal</title>
+  <meta name="description" content="Café de torra própria, espresso e coado na hora. Conheça o cardápio, a história e o horário da Casa Brasa.">
+  <link rel="canonical" href="https://casabrasa.example/">
+  <meta name="theme-color" content="#8A3B12">
+  <meta name="robots" content="noindex"><!-- SITE DE EXEMPLO DO CURSO: remova esta linha ao publicar o seu -->
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Casa Brasa">
+  <meta property="og:title" content="Casa Brasa | Cafeteria e torrefação artesanal">
+  <meta property="og:description" content="Café de torra própria, espresso e coado na hora.">
+  <meta property="og:url" content="https://casabrasa.example/">
+  <meta property="og:image" content="https://casabrasa.example/img/hero-1600.jpg">
+
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="js/main.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    "name": "Casa Brasa",
+    "description": "Cafeteria e torrefação artesanal.",
+    "url": "https://casabrasa.example/",
+    "image": "https://casabrasa.example/img/hero-1600.jpg",
+    "telephone": "+55-00-0000-0000",
+    "priceRange": "$$",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Rua das Palmeiras, 120",
+      "addressLocality": "Cidade Exemplo",
+      "addressRegion": "SP",
+      "addressCountry": "BR"
+    },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "19:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "08:00", "closes": "18:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "08:00", "closes": "14:00" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="36" height="36">
+        <span>Casa Brasa</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+      <nav class="nav" id="menu-principal" aria-label="Principal" data-aberto="false">
+        <ul>
+          <li><a href="index.html" aria-current="page">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="contato.html">Contato</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <section class="hero" aria-labelledby="titulo-hero">
+      <div class="container hero__grid">
+        <div class="hero__texto">
+          <p class="eyebrow">Cafeteria e torrefação artesanal</p>
+          <h1 id="titulo-hero">Café de torra própria, feito na hora para você.</h1>
+          <p>Grãos de pequenos produtores, torrados toda semana aqui na casa e servidos do jeito que você preferir: espresso, coado ou gelado.</p>
+          <div class="hero__acoes">
+            <a class="btn btn--primario" href="cardapio.html">Ver cardápio</a>
+            <a class="btn btn--secundario" href="contato.html">Como chegar</a>
+          </div>
+        </div>
+
+        <div class="hero__imagem">
+          <picture>
+            <source type="image/avif" srcset="img/hero-480.avif 480w, img/hero-960.avif 960w, img/hero-1600.avif 1600w" sizes="(min-width: 64em) 36rem, 100vw">
+            <source type="image/webp" srcset="img/hero-480.webp 480w, img/hero-960.webp 960w, img/hero-1600.webp 1600w" sizes="(min-width: 64em) 36rem, 100vw">
+            <img src="img/hero-960.jpg" srcset="img/hero-480.jpg 480w, img/hero-960.jpg 960w, img/hero-1600.jpg 1600w" sizes="(min-width: 64em) 36rem, 100vw"
+                 width="1600" height="900" fetchpriority="high"
+                 alt="Ilustração de uma xícara de café fumegante sobre fundo marrom, cercada de grãos">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titulo-porque">
+      <div class="container">
+        <h2 id="titulo-porque">Por que a Casa Brasa</h2>
+        <div class="grid grid--cards">
+          <article class="card">
+            <h3>Torra própria</h3>
+            <p>Torramos em lotes pequenos toda segunda e quinta, para o café chegar à xícara no auge do sabor.</p>
+          </article>
+          <article class="card">
+            <h3>Origem conhecida</h3>
+            <p>Cada pacote informa a fazenda, a altitude e a data da torra. Você sabe exatamente o que está bebendo.</p>
+          </article>
+          <article class="card">
+            <h3>Feito na hora</h3>
+            <p>Moemos e preparamos cada pedido na hora. Aqui não existe café requentado na garrafa.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" aria-labelledby="titulo-destaques">
+      <div class="container">
+        <h2 id="titulo-destaques">Os queridinhos da casa</h2>
+        <div class="grid grid--cards">
+          <article class="card">
+            <div class="card__meta"><h3>Espresso da Casa</h3><p class="card__preco">R$&nbsp;7,00</p></div>
+            <p>Blend de grãos da Mantiqueira, corpo cremoso e final de chocolate.</p>
+          </article>
+          <article class="card">
+            <div class="card__meta"><h3>Cold brew</h3><p class="card__preco">R$&nbsp;14,00</p></div>
+            <p>Extraído a frio por 18 horas. Servido com gelo.</p>
+          </article>
+          <article class="card">
+            <div class="card__meta"><h3>Bolo de fubá com goiabada</h3><p class="card__preco">R$&nbsp;11,00</p></div>
+            <p>Receita da casa, fatia generosa.</p>
+          </article>
+        </div>
+        <p class="hero__acoes"><a class="btn btn--primario" href="cardapio.html">Ver o cardápio completo</a></p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titulo-visita">
+      <div class="container duas-colunas">
+        <div>
+          <h2 id="titulo-visita">Venha tomar um café</h2>
+          <p>A casa é pequena e acolhedora. Dá para trabalhar com o notebook, encontrar alguém ou só parar cinco minutos.</p>
+          <a class="btn btn--secundario" href="contato.html">Falar com a gente</a>
+        </div>
+        <dl class="info-lista">
+          <dt>Endereço</dt>
+          <dd>Rua das Palmeiras, 120, Centro, Cidade Exemplo (endereço fictício)</dd>
+          <dt>Horário</dt>
+          <dd>Segunda a sexta, das 7h às 19h<br>Sábado, das 8h às 18h<br>Domingo, das 8h às 14h</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div>
+        <h2>Casa Brasa</h2>
+        <p>Cafeteria e torrefação artesanal. Site de exemplo construído no curso de Web Design da Evolveacademy.</p>
+      </div>
+      <nav aria-label="Rodapé">
+        <h2>Páginas</h2>
+        <ul>
+          <li><a href="index.html">Início</a></li>
+          <li><a href="cardapio.html">Cardápio</a></li>
+          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="contato.html">Contato</a></li>
+          <li><a href="guia-de-estilo.html">Guia de estilo</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Contato</h2>
+        <p><a href="mailto:contato@casabrasa.example">contato@casabrasa.example</a></p>
+        <p>&copy; 2026 Casa Brasa</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

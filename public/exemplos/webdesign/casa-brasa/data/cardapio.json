@@ -1,0 +1,13 @@
+[
+  { "id": "espresso", "nome": "Espresso da Casa", "categoria": "cafes", "descricao": "Blend de grãos da Mantiqueira, corpo cremoso e final de chocolate.", "preco": 7 },
+  { "id": "coado", "nome": "Café coado", "categoria": "cafes", "descricao": "Coado no pano com o grão da semana. Pergunte qual é.", "preco": 9 },
+  { "id": "cappuccino", "nome": "Cappuccino", "categoria": "cafes", "descricao": "Espresso duplo, leite vaporizado e uma camada de espuma.", "preco": 12 },
+  { "id": "flat-white", "nome": "Flat white", "categoria": "cafes", "descricao": "Mais café e menos espuma: intenso e macio.", "preco": 13 },
+  { "id": "cold-brew", "nome": "Cold brew", "categoria": "frios", "descricao": "Extraído a frio por 18 horas. Servido com gelo.", "preco": 14 },
+  { "id": "espresso-tonica", "nome": "Espresso tônica", "categoria": "frios", "descricao": "Água tônica, gelo, uma rodela de laranja e um espresso por cima.", "preco": 16 },
+  { "id": "limonada", "nome": "Limonada com hortelã", "categoria": "frios", "descricao": "Para quem não toma café. Feita na hora, com pouco açúcar.", "preco": 10 },
+  { "id": "pao-de-queijo", "nome": "Pão de queijo", "categoria": "doces", "descricao": "Porção com 4 unidades, quentinho.", "preco": 12 },
+  { "id": "bolo-fuba", "nome": "Bolo de fubá com goiabada", "categoria": "doces", "descricao": "Receita da casa, fatia generosa.", "preco": 11 },
+  { "id": "brownie", "nome": "Brownie de cacau 70%", "categoria": "doces", "descricao": "Úmido por dentro, com crosta fina.", "preco": 13 },
+  { "id": "cookie", "nome": "Cookie de aveia", "categoria": "doces", "descricao": "Aveia, uva-passa e canela. Sem lactose.", "preco": 8.5 }
+]
