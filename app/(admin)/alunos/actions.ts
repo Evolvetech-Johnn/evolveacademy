@@ -21,7 +21,7 @@ export async function criarAluno(formData: FormData) {
 
   const { error } = await supabase
     .from('users')
-    .insert({ name, email, password: await hashPassword(senha), role: 'student' });
+    .insert({ name, email, password: await hashPassword(senha), role: 'student', email_verified_at: new Date().toISOString() });
   if (error) {
     log('warn', 'alunos.criar', { codigo: error.code });
     redirect(`/alunos?erro=${error.code === '23505' ? 'existe' : 'indisponivel'}`);

@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/dashboard', '/cursos-admin', '/settings', '/login', '/conta', '/meus-cursos', '/alunos', '/usuarios', '/assinar', '/cadastro', '/esqueci-senha', '/redefinir-senha', '/api/', '/exemplos/'],
+        disallow: ['/dashboard', '/cursos-admin', '/settings', '/login', '/conta', '/meus-cursos', '/alunos', '/usuarios', '/assinar', '/cadastro', '/esqueci-senha', '/redefinir-senha', '/verificar-email', '/api/', '/exemplos/'],
       },
     ],
     sitemap: `${siteUrl()}/sitemap.xml`,

@@ -8,6 +8,8 @@ export interface User {
   name: string;
   role: UserRole;
   avatar: string | null;
+  /** null = e-mail ainda não confirmado (cadastro aberto); não entra até confirmar */
+  email_verified_at: string | null;
   created_at: string;
 }
 

@@ -13,7 +13,7 @@ export async function redefinirSenhaPorToken(formData: FormData) {
   const volta = (erro: string) => redirect(`/redefinir-senha?token=${encodeURIComponent(token)}&erro=${erro}`);
 
   const ip = await clientIp();
-  if (tooManyAttempts(`redef-ip:${ip}`)) volta('bloqueado');
+  if (await tooManyAttempts(`redef-ip:${ip}`)) volta('bloqueado');
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) redirect('/redefinir-senha?erro=invalido');
   if (passwordProblem(senha)) volta('senha');
   if (senha !== confirma) volta('confirma');
@@ -33,7 +33,7 @@ export async function redefinirSenhaPorToken(formData: FormData) {
     volta('indisponivel');
   }
   if (!usado) {
-    recordFailure(`redef-ip:${ip}`);
+    await recordFailure(`redef-ip:${ip}`);
     redirect('/redefinir-senha?erro=invalido');
   }
 
@@ -45,6 +45,8 @@ export async function redefinirSenhaPorToken(formData: FormData) {
     await supabase.from('password_resets').update({ used_at: null }).eq('token_hash', tokenHash);
     volta('indisponivel');
   }
+  // quem recebeu o link no e-mail provou que é dono dele: confirma o e-mail também
+  await supabase.from('users').update({ email_verified_at: new Date().toISOString() }).eq('id', usado!.user_id).is('email_verified_at', null);
   await supabase.from('password_resets').delete().eq('user_id', usado!.user_id);
   log('warn', 'reset.concluido', { usuario: usado!.user_id });
   redirect('/login?ok=senha');

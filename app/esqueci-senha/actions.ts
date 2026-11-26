@@ -5,7 +5,7 @@ import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { log } from '@/lib/log';
-import { clientIp, recordFailure, tooManyAttempts } from '@/lib/auth';
+import { anyBlocked, clientIp, recordAll } from '@/lib/auth';
 import { sendEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site';
 
@@ -20,8 +20,8 @@ export async function pedirRedefinicao(formData: FormData) {
 
   const ip = await clientIp();
   const chaves = [`reset-ip:${ip}`, `reset-email:${email}`];
-  if (chaves.some(tooManyAttempts)) redirect('/esqueci-senha?erro=bloqueado');
-  chaves.forEach(recordFailure); // conta cada pedido: serve de freio contra spam de e-mails
+  if (await anyBlocked(chaves)) redirect('/esqueci-senha?erro=bloqueado');
+  await recordAll(chaves); // conta cada pedido: serve de freio contra spam de e-mails
 
   after(async () => {
     const { data: user } = await supabase.from('users').select('id, name').eq('email', email).maybeSingle<{ id: string; name: string }>();

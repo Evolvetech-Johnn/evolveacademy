@@ -38,7 +38,7 @@ async function main() {
       const problem = passwordProblem(password);
       if (problem) throw new Error(`${account.envVar}: ${problem}`);
 
-      const row = { email: account.email, name: account.name, role: account.role, password: await hashPassword(password) };
+      const row = { email: account.email, name: account.name, role: account.role, password: await hashPassword(password), email_verified_at: new Date().toISOString() };
       const result = userId
         ? await db.from('users').update(row).eq('id', userId).select('id').single()
         : await db.from('users').insert(row).select('id').single();

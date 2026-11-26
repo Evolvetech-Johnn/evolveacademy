@@ -37,7 +37,7 @@ export async function criarUsuario(formData: FormData) {
   if (!name || !EMAIL.test(email) || !ROLES.includes(role)) redirect('/usuarios?erro=dados');
   if (passwordProblem(senha)) redirect('/usuarios?erro=senha');
 
-  const { error } = await supabase.from('users').insert({ name, email, role, password: await hashPassword(senha) });
+  const { error } = await supabase.from('users').insert({ name, email, role, password: await hashPassword(senha), email_verified_at: new Date().toISOString() });
   if (error) redirect(`/usuarios?erro=${error.code === '23505' ? 'existe' : 'indisponivel'}`);
   log('info', 'usuarios.criado', { por: owner.id, papel: role });
   revalidatePath('/usuarios');
@@ -68,7 +68,7 @@ export async function redefinirSenha(formData: FormData) {
   if (passwordProblem(senha)) redirect('/usuarios?erro=senha');
 
   // trocar o hash derruba todas as sessões abertas dessa conta
-  const { error } = await supabase.from('users').update({ password: await hashPassword(senha) }).eq('id', alvo.id);
+  const { error } = await supabase.from('users').update({ password: await hashPassword(senha), email_verified_at: new Date().toISOString() }).eq('id', alvo.id);
   if (error) redirect('/usuarios?erro=indisponivel');
   log('warn', 'usuarios.senha_redefinida', { por: owner.id, alvo: alvo.id });
   redirect('/usuarios?ok=senha');

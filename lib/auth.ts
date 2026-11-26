@@ -32,29 +32,59 @@ export function authConfigured(): boolean {
 }
 
 // ---------- limite de tentativas ----------
+// Contador no banco (tabela rate_limits, função rate_limit_hit): vale para todas as instâncias
+// serverless. A chave é guardada só como hash. Se o banco falhar (ou a migração 004 ainda não
+// rodou), cai num contador em memória: o freio nunca vira porta aberta nem derruba o login.
 
-const attempts = new Map<string, { count: number; first: number }>();
-const WINDOW_MS = 15 * 60 * 1000;
+const WINDOW_SECONDS = 15 * 60;
 const MAX_ATTEMPTS = 6;
+const memory = new Map<string, { count: number; first: number }>();
 
-export function tooManyAttempts(key: string): boolean {
-  const entry = attempts.get(key);
+const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
+
+function memoryBlocked(key: string): boolean {
+  const entry = memory.get(key);
   if (!entry) return false;
-  if (Date.now() - entry.first > WINDOW_MS) {
-    attempts.delete(key);
+  if (Date.now() - entry.first > WINDOW_SECONDS * 1000) {
+    memory.delete(key);
     return false;
   }
   return entry.count >= MAX_ATTEMPTS;
 }
 
-export function recordFailure(key: string): void {
-  if (attempts.size > 5000) attempts.clear(); // teto de memória
-  const entry = attempts.get(key);
-  if (!entry || Date.now() - entry.first > WINDOW_MS) attempts.set(key, { count: 1, first: Date.now() });
+function memoryRecord(key: string): void {
+  if (memory.size > 5000) memory.clear(); // teto de memória
+  const entry = memory.get(key);
+  if (!entry || Date.now() - entry.first > WINDOW_SECONDS * 1000) memory.set(key, { count: 1, first: Date.now() });
   else entry.count += 1;
 }
 
-export const clearFailures = (key: string) => void attempts.delete(key);
+export async function tooManyAttempts(key: string): Promise<boolean> {
+  if (memoryBlocked(key)) return true;
+  const { data, error } = await supabase
+    .from('rate_limits')
+    .select('count, first_at')
+    .eq('key', hashKey(key))
+    .maybeSingle<{ count: number; first_at: string }>();
+  if (error || !data) return false;
+  return Date.now() - new Date(data.first_at).getTime() <= WINDOW_SECONDS * 1000 && data.count >= MAX_ATTEMPTS;
+}
+
+export async function recordFailure(key: string): Promise<void> {
+  const { error } = await supabase.rpc('rate_limit_hit', { p_key: hashKey(key), p_window_seconds: WINDOW_SECONDS });
+  if (error) memoryRecord(key);
+}
+
+export async function clearFailures(key: string): Promise<void> {
+  memory.delete(key);
+  await supabase.from('rate_limits').delete().eq('key', hashKey(key));
+}
+
+export async function anyBlocked(keys: string[]): Promise<boolean> {
+  return (await Promise.all(keys.map(tooManyAttempts))).some(Boolean);
+}
+export const recordAll = async (keys: string[]) => void (await Promise.all(keys.map(recordFailure)));
+export const clearAll = async (keys: string[]) => void (await Promise.all(keys.map(clearFailures)));
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
