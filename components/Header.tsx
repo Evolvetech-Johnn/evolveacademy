@@ -29,6 +29,9 @@ export default function Header() {
             <Link href="/#cursos" className="text-text hover:text-base font-medium transition-colors hidden sm:inline">
               Cursos
             </Link>
+            <Link href="/login" className="text-text hover:text-base font-medium transition-colors">
+              Entrar
+            </Link>
             {!isInCourse && (
               <Link
                 href="/#cursos"

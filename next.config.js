@@ -22,6 +22,7 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   ...(isProd ? [{ key: 'Content-Security-Policy', value: csp }] : []),
 ];
 
@@ -30,6 +31,9 @@ const nextConfig = {
   poweredByHeader: false,
   // a página de glossário lê docs/curso-*.md; garante os arquivos no pacote de qualquer rota que o use
   outputFileTracingIncludes: { '/cursos/[course]/glossario': ['./docs/curso-*.md'] },
+  async redirects() {
+    return [{ source: '/admin-login', destination: '/login', permanent: true }];
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

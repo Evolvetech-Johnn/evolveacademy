@@ -6,7 +6,7 @@ create extension if not exists pgcrypto;
 create table if not exists users (
   id uuid primary key default gen_random_uuid(),
   email text not null unique,
-  password text not null,
+  password text not null, -- hash scrypt ("scrypt$N$r$p$salt$hash"), nunca a senha em texto
   name text not null,
   role text not null default 'student' check (role in ('owner', 'professor', 'student')),
   avatar text,

@@ -72,7 +72,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
           description: content.metaDescription,
           url: `${siteUrl()}/cursos/${course}`,
           inLanguage: 'pt-BR',
-          isAccessibleForFree: !data.course.price,
+          isAccessibleForFree: false, // só a primeira aula é prévia; o resto exige conta de aluno
           provider: { '@type': 'Organization', name: 'EvolveTech Solutions', url: siteUrl() },
           hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
         }}

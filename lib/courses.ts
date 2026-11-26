@@ -130,15 +130,15 @@ export const getLessonBySlug = cache(async (slug: string): Promise<LessonDetail 
   return lesson ? toLessonDetail(lesson) : null;
 });
 
-/**
- * ponytail: acesso liberado automaticamente para qualquer usuário logado até o
- * checkout entrar no Split 2 — trocar por verificação de pagamento confirmado.
- */
-export async function ensureEnrollment(userId: string, courseId: string): Promise<void> {
-  const { error } = await supabase
+/** Cursos (ids) em que o usuário tem matrícula ativa. */
+export async function activeCourseIds(userId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
     .from('enrollments')
-    .upsert({ user_id: userId, course_id: courseId, status: 'active' }, { onConflict: 'user_id,course_id' });
-  if (error) fail('enrollments.upsert', error);
+    .select('course_id')
+    .eq('user_id', userId)
+    .eq('status', 'active');
+  if (error) fail('enrollments.doUsuario', error);
+  return new Set((data ?? []).map((row) => row.course_id as string));
 }
 
 export async function hasActiveEnrollment(userId: string, courseId: string): Promise<boolean> {

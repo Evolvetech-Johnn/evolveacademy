@@ -10,6 +10,7 @@ interface DashboardData {
     moduleCount: number;
     lessonCount: number;
     enrollmentCount: number;
+    studentCount: number;
   };
   courses: {
     id: string;
@@ -30,7 +31,7 @@ export default function DashboardView() {
       try {
         const res = await fetch('/api/dashboard');
         if (res.status === 401) {
-          router.replace('/admin-login'); // sessão expirada
+          router.replace('/login?next=/dashboard'); // sessão expirada
           return;
         }
         const result = await res.json();
@@ -52,13 +53,14 @@ export default function DashboardView() {
     );
   }
 
-  const metrics = data?.metrics || { courseCount: 0, moduleCount: 0, lessonCount: 0, enrollmentCount: 0 };
+  const metrics = data?.metrics || { courseCount: 0, moduleCount: 0, lessonCount: 0, enrollmentCount: 0, studentCount: 0 };
   const courses = data?.courses || [];
 
   const cards = [
     { label: 'Cursos publicados', value: metrics.courseCount },
     { label: 'Módulos', value: metrics.moduleCount },
     { label: 'Aulas', value: metrics.lessonCount },
+    { label: 'Alunos', value: metrics.studentCount },
     { label: 'Matrículas ativas', value: metrics.enrollmentCount },
   ];
 
@@ -69,7 +71,7 @@ export default function DashboardView() {
         <p className="text-text mt-1">Visão geral da plataforma de cursos</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         {cards.map((card) => (
           <div key={card.label} className="p-6 border border-gray-100 rounded-xl bg-surface">
             <p className="text-sm font-medium text-text">{card.label}</p>

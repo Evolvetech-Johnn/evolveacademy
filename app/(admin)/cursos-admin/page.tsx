@@ -1,11 +1,11 @@
 import { getCourseWithModules } from '@/lib/courses';
 import { COURSE_CONTENT } from '@/lib/courseContent';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaff } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CursosAdminPage() {
-  await requireAdmin();
+  await requireStaff();
   const results = await Promise.all(Object.keys(COURSE_CONTENT).map((slug) => getCourseWithModules(slug)));
   const courses = results.filter((c) => c !== null);
 

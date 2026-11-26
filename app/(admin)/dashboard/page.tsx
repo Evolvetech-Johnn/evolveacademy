@@ -1,7 +1,7 @@
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaff } from '@/lib/auth';
 import DashboardView from './DashboardView';
 
 export default async function DashboardPage() {
-  await requireAdmin();
+  await requireStaff();
   return <DashboardView />;
 }

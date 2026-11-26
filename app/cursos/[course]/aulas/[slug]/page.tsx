@@ -1,26 +1,19 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import LessonText from '@/components/LessonText';
-import { getCourseWithModules, getLessonBySlug, hasDb } from '@/lib/courses';
+import { getCourseWithModules, getLessonBySlug, hasActiveEnrollment } from '@/lib/courses';
+import { getCurrentUser, isStaff } from '@/lib/auth';
 import { buildNavigation } from '@/lib/navigation';
 import { COURSE_CONTENT } from '@/lib/courseContent';
 
-// Aula é conteúdo estável: estática, regenerada a cada hora (ou na hora, via /api/revalidate depois do seed).
-export const revalidate = 3600;
+// Aula paga depende de quem está logado: renderização dinâmica, nunca cacheada/compartilhada.
+export const dynamic = 'force-dynamic';
 
 interface LessonPageProps {
   params: Promise<{ course: string; slug: string }>;
-}
-
-export async function generateStaticParams() {
-  if (!hasDb()) return []; // sem banco no build (ex.: CI): as aulas nascem sob demanda
-  const courses = await Promise.all(Object.keys(COURSE_CONTENT).map((course) => getCourseWithModules(course)));
-  return courses.flatMap((data, i) =>
-    (data?.modules ?? []).flatMap((m) => m.lessons).map((l) => ({ course: Object.keys(COURSE_CONTENT)[i], slug: l.slug }))
-  );
 }
 
 function shorten(text: string, max = 155): string {
@@ -34,8 +27,10 @@ export async function generateMetadata({ params }: LessonPageProps): Promise<Met
   const lesson = content ? await getLessonBySlug(slug) : null;
   if (!content || !lesson || !slug.startsWith(`${course}-`)) return {};
   const title = `${lesson.title} · Curso de ${content.name}`;
-  const description = shorten(lesson.objetivo);
   const url = `/cursos/${course}/aulas/${slug}`;
+  // aula paga: nada do conteúdo vai para description/Open Graph e não indexa
+  if (!lesson.isFreePreview) return { title, robots: { index: false, follow: false } };
+  const description = shorten(lesson.objetivo);
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, type: 'article', url } };
 }
 
@@ -50,14 +45,36 @@ const contentFields: { key: keyof NonNullable<Awaited<ReturnType<typeof getLesso
   { key: 'paraIrAlem', label: 'Para ir além' },
 ];
 
-// ponytail: fase inicial de testes, acesso liberado a qualquer visitante, sem
-// login/matrícula — reativar o gate (lib/courses.ts tem ensureEnrollment/
-// hasActiveEnrollment prontos) quando o curso passar a ser pago.
+// Regra de acesso: prévia gratuita é aberta; o resto exige login e (para aluno) matrícula ativa.
+// Professor e dono veem tudo. Visitante é mandado ao login e volta para esta aula.
 export default async function LessonPage({ params }: LessonPageProps) {
   const { course, slug } = await params;
   if (!COURSE_CONTENT[course]) notFound();
   const [lesson, data] = await Promise.all([getLessonBySlug(slug), getCourseWithModules(course)]);
-  if (!lesson || !data || !slug.startsWith(`${course}-`)) notFound();
+  if (!lesson || !data || !slug.startsWith(`${course}-`) || lesson.courseId !== data.course.id) notFound();
+
+  if (!lesson.isFreePreview) {
+    const user = await getCurrentUser();
+    if (!user) redirect(`/login?next=${encodeURIComponent(`/cursos/${course}/aulas/${slug}`)}`);
+    if (!isStaff(user.role) && !(await hasActiveEnrollment(user.id, data.course.id))) {
+      return (
+        <div className="min-h-screen bg-surface">
+          <Header />
+          <main id="conteudo" tabIndex={-1} className="max-w-xl mx-auto px-4 sm:px-6 py-16 text-center">
+            <h1 className="text-2xl sm:text-3xl font-bold text-base mb-3">Esta aula é exclusiva para alunos</h1>
+            <p className="text-text mb-6">
+              Sua conta ainda não tem acesso ao curso {COURSE_CONTENT[course].name}. Fale com a equipe da EvolveTech
+              para liberar o seu acesso.
+            </p>
+            <Link href={`/cursos/${course}`} className="font-medium text-accent-secondary-strong underline underline-offset-2">
+              Ver detalhes do curso
+            </Link>
+          </main>
+          <Footer />
+        </div>
+      );
+    }
+  }
 
   const { prev, next, progress } = buildNavigation(data.modules, slug);
 

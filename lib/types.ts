@@ -3,6 +3,7 @@ export type UserRole = 'owner' | 'professor' | 'student';
 export interface User {
   id: string;
   email: string;
+  /** hash scrypt — nunca a senha em texto; não sai do servidor */
   password: string;
   name: string;
   role: UserRole;

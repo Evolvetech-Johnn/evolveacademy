@@ -25,13 +25,14 @@ const ICON_EDIT =
 const ICON_CHART = 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6';
 
 const FAQ_ACCESS = {
-  question: 'Preciso criar conta ou pagar para acessar?',
-  answer: 'Não. O curso está em fase inicial de testes: todas as aulas estão abertas, sem login e sem custo.',
+  question: 'Como funciona o acesso ao curso?',
+  answer:
+    'A primeira aula de cada curso é uma prévia aberta. O restante fica na área do aluno: você entra com e-mail e senha e acessa os módulos liberados para a sua conta.',
 };
 const FAQ_TIME = {
   question: 'Quanto tempo tenho acesso ao curso?',
   answer:
-    'Acesso vitalício. Você estuda no seu ritmo e pode voltar a qualquer módulo sempre que precisar revisar um conceito.',
+    'Enquanto o seu acesso estiver ativo você estuda no seu ritmo e pode voltar a qualquer módulo sempre que precisar revisar um conceito.',
 };
 
 export const COURSE_CONTENT: Record<string, CourseContent> = {

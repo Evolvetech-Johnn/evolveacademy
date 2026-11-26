@@ -1,7 +1,7 @@
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaff } from '@/lib/auth';
 
 export default async function SettingsPage() {
-  await requireAdmin();
+  await requireStaff();
   return (
     <div>
       <h1 className="text-3xl font-bold text-base mb-8">Configurações</h1>

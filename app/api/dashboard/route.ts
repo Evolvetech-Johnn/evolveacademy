@@ -1,46 +1,39 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import type { Course } from '@/lib/types';
-import { isAdmin } from '@/lib/adminAuth';
+import { getCurrentUser, isStaff } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  if (!(await isAdmin())) {
-    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  }
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+  if (!isStaff(user.role)) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
   try {
-    const [courseCount, moduleCount, lessonCount, enrollmentCount, { data: courses }] = await Promise.all([
+    const [courseCount, moduleCount, lessonCount, studentCount, enrollments, courses] = await Promise.all([
       supabase.from('courses').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
       supabase.from('modules').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
       supabase.from('lessons').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
-      supabase
-        .from('enrollments')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'active')
-        .then((r) => r.count ?? 0),
+      supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'student').then((r) => r.count ?? 0),
+      supabase.from('enrollments').select('course_id').eq('status', 'active'),
       supabase.from('courses').select('*').order('created_at', { ascending: false }).returns<Course[]>(),
     ]);
+    if (enrollments.error || courses.error) throw enrollments.error ?? courses.error;
 
-    const coursesWithEnrollments = await Promise.all(
-      (courses ?? []).map(async (course) => ({
+    // uma consulta só e a contagem por curso em memória (antes: uma consulta por curso)
+    const perCourse = new Map<string, number>();
+    for (const row of enrollments.data ?? []) perCourse.set(row.course_id, (perCourse.get(row.course_id) ?? 0) + 1);
+
+    return NextResponse.json({
+      metrics: { courseCount, moduleCount, lessonCount, enrollmentCount: enrollments.data?.length ?? 0, studentCount },
+      courses: (courses.data ?? []).map((course) => ({
         id: course.id,
         title: course.title,
         slug: course.slug,
         isPublished: course.is_published,
-        enrollments:
-          (
-            await supabase
-              .from('enrollments')
-              .select('id', { count: 'exact', head: true })
-              .eq('course_id', course.id)
-              .eq('status', 'active')
-          ).count ?? 0,
-      }))
-    );
-
-    return NextResponse.json({
-      metrics: { courseCount, moduleCount, lessonCount, enrollmentCount },
-      courses: coursesWithEnrollments,
+        enrollments: perCourse.get(course.id) ?? 0,
+      })),
     });
   } catch (error) {
     console.error('Error fetching dashboard:', error);

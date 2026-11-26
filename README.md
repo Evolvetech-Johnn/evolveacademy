@@ -20,9 +20,8 @@ Crie um arquivo `.env.local` na raiz do projeto:
 SUPABASE_URL=https://<seu-projeto>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
 
-# Painel administrativo: sem estas duas variáveis ele fica fechado (senha 16+ e segredo 32+ caracteres)
-ADMIN_PASSWORD=senha-longa-com-16-ou-mais-caracteres
-ADMIN_SESSION_SECRET=segredo-aleatorio-com-32-ou-mais-caracteres
+# Login de alunos e professor (cookie de sessão assinado): 32+ caracteres. Sem ele ninguém entra.
+AUTH_SECRET=segredo-aleatorio-com-32-ou-mais-caracteres
 
 # Opcionais
 SITE_URL=https://seu-dominio.com.br            # canonical/sitemap/Open Graph; lido NO BUILD (na Vercel, cai no domínio de produção)
@@ -61,18 +60,19 @@ Acesse [http://localhost:3000](http://localhost:3000)
 ### Cursos
 - `/` — home institucional com cursos em destaque
 - `/cursos/marketing` — landing de vendas do curso
-- `/cursos/marketing/aulas/[slug]` — aula, com conteúdo completo aberto para qualquer visitante
+- `/cursos/marketing/aulas/[slug]` — aula, com prévia aberta; demais aulas só para alunos matriculados
 - `/meus-cursos` — lista todos os módulos/aulas do curso
 - `/cursos/[course]/glossario` — glossário do curso (lido de `docs/curso-<slug>.md`)
 - `/exemplos/webdesign/casa-brasa/index.html` — site de referência do curso de Web Design (arquivos em `public/exemplos/webdesign/casa-brasa/`, instruções no `LEIAME.md` dele). Os trechos de código das aulas vêm desse site; `npm run check:webdesign` confere se ainda batem, linha a linha.
-- `/dashboard`, `/cursos-admin`, `/settings` — painel administrativo
+- `/login`, `/conta`, `/meus-cursos` — área do aluno
+- `/dashboard`, `/cursos-admin`, `/alunos`, `/settings` — painel do professor
 - `/sitemap.xml`, `/robots.txt`, `/api/revalidate` (POST, com token)
 
 As páginas públicas (home, cursos, aulas) são estáticas e regeneradas a cada 1 hora (ISR). Depois de `npm run seed:course`, o seed chama `/api/revalidate` se `REVALIDATE_URL` e `REVALIDATE_TOKEN` estiverem no ambiente; sem eles a mudança aparece em até 1 hora. Um build sem as credenciais do banco (ex.: CI) funciona, mas gera a home e `meus-cursos` vazias: não publique esse build.
 
 Conteúdo de curso é modelado em `courses` → `modules` → `lessons` (ver `supabase/schema.sql` e `lib/types.ts`). Cada aula segue uma estrutura fixa: objetivo, conceito central, aprofundamento tático, exemplo prático, contraexemplo, erro comum, exercício de fixação e "para ir além" — populada pelo parser em `scripts/seedCourseMarketing.ts`.
 
-**Fase inicial de testes: sem pagamento, sem login, acesso aberto a qualquer visitante.** O sistema de autenticação (NextAuth) foi removido por completo — o conteúdo dos cursos é público. O painel (`/dashboard`, `/cursos-admin`, `/settings`, `/api/dashboard`) é protegido por senha única (`ADMIN_PASSWORD`) e cookie de sessão assinado (`lib/adminAuth.ts`, login em `/admin-login`); sem as variáveis `ADMIN_*` ele fica fechado. Se/quando o produto passar a ser pago, será necessário reintroduzir auth de alunos e o gate de matrícula (`Enrollment`) que ainda existe em `lib/courses.ts` (`ensureEnrollment`/`hasActiveEnrollment`).
+**Acesso e login.** Autenticação própria por e-mail e senha (scrypt, `lib/auth.ts` e `lib/password.ts`) com cookie de sessão assinado. Papéis: `owner`/`professor` (painel, alunos, cursos) e `student` (área do aluno). Só a primeira aula de cada curso é prévia aberta; as demais exigem login e matrícula ativa (`enrollments`). O professor cria alunos e libera/revoga cursos em `/alunos`; todos trocam a senha em `/conta`. Contas iniciais: `npm run seed:users` (senhas aleatórias mostradas uma vez, ou `SEED_*_PASSWORD`). Análise de segurança e roadmap: [docs/analise-plataforma.md](docs/analise-plataforma.md).
 
 ## Estrutura do Projeto
 
