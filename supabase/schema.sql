@@ -90,3 +90,15 @@ create index if not exists subscriptions_status_idx on subscriptions (status);
 
 -- Mesmo padrão das demais tabelas: só o servidor (service role) acessa.
 alter table subscriptions enable row level security;
+
+-- Recuperação de senha (migração 003): só o hash do token fica guardado.
+create table if not exists password_resets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists password_resets_user_idx on password_resets (user_id);
+alter table password_resets enable row level security;

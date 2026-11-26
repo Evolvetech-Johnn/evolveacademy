@@ -17,8 +17,8 @@ const MENSAGENS: Record<string, string> = {
   config: 'Login desativado: defina AUTH_SECRET (32+ caracteres) no ambiente do servidor.',
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string; next?: string }> }) {
-  const { erro, next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string; next?: string; ok?: string }> }) {
+  const { erro, next, ok } = await searchParams;
 
   const user = await getCurrentUser();
   if (user) redirect(safeNext(next, isStaff(user.role) ? '/dashboard' : '/meus-cursos'));
@@ -63,6 +63,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           />
         </div>
 
+        {ok === 'senha' && (
+          <p role="status" className="text-sm text-green-700">
+            Senha redefinida. Entre com a nova senha.
+          </p>
+        )}
+
         {erro && MENSAGENS[erro] && (
           <p role="alert" className="text-sm text-red-700">
             {MENSAGENS[erro]}
@@ -72,6 +78,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <button type="submit" className="w-full rounded-lg bg-gray-900 text-white font-medium px-4 py-2.5">
           Entrar
         </button>
+        <p className="text-xs text-text text-center">
+          <Link href="/esqueci-senha" className="underline underline-offset-2">
+            Esqueci a senha
+          </Link>
+        </p>
         <p className="text-xs text-text text-center">
           Ainda não tem conta?{' '}
           <Link href={`/cadastro${safeNext(next, '') ? `?next=${encodeURIComponent(safeNext(next, ''))}` : ''}`} className="underline underline-offset-2">
