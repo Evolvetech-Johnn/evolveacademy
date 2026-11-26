@@ -131,6 +131,13 @@ export async function requireStaff(): Promise<SessionUser> {
   return user;
 }
 
+/** Só o dono (superadmin): gestão de professores e de qualquer conta. Professor vai para o painel dele. */
+export async function requireOwner(): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (user.role !== 'owner') redirect('/dashboard');
+  return user;
+}
+
 /** Destino seguro depois do login: só caminho interno (nada de //host ou /\host). */
 export function safeNext(value: unknown, fallback: string): string {
   const next = typeof value === 'string' ? value : '';

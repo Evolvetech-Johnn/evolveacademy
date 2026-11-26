@@ -10,6 +10,7 @@ const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: 'home' },
   { label: 'Cursos', href: '/cursos-admin', icon: 'book' },
   { label: 'Alunos', href: '/alunos', icon: 'users' },
+  { label: 'Usuários', href: '/usuarios', icon: 'users' },
   { label: 'Configurações', href: '/settings', icon: 'settings' },
 ];
 
@@ -39,7 +40,7 @@ const icons = {
 
 // Casca visual do painel (client). O gate de sessão fica em app/(admin)/layout.tsx
 // e em cada página/API, via lib/auth.ts.
-export default function AdminShell({ children, userName }: { children: ReactNode; userName: string }) {
+export default function AdminShell({ children, userName, role }: { children: ReactNode; userName: string; role: string }) {
   const pathname = usePathname();
 
   return (
@@ -54,7 +55,7 @@ export default function AdminShell({ children, userName }: { children: ReactNode
           </div>
 
           <nav className="flex-1 p-2 md:p-4 flex md:flex-col gap-1 overflow-x-auto">
-            {navItems.map((item) => {
+            {navItems.filter((item) => item.href !== '/usuarios' || role === 'owner').map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <Link
