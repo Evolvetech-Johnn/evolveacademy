@@ -56,4 +56,21 @@ export interface Enrollment {
   course_id: string;
   status: EnrollmentStatus;
   enrolled_at: string;
+  /** null = sem expiração (liberação manual); data = vale até ela (assinatura) */
+  access_until: string | null;
+}
+
+export type SubscriptionStatus = 'pending' | 'active' | 'past_due' | 'cancelled';
+
+export interface Subscription {
+  id: string;
+  user_id: string;
+  course_id: string;
+  asaas_customer_id: string | null;
+  asaas_subscription_id: string | null;
+  status: SubscriptionStatus;
+  value: number;
+  invoice_url: string | null;
+  created_at: string;
+  updated_at: string;
 }

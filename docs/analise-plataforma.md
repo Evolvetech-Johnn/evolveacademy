@@ -57,3 +57,13 @@ Em ordem de impacto na receita:
 7. **Confiança e compliance:** MFA, termos, privacidade, nota fiscal, log de auditoria.
 8. **Qualidade:** Playwright nos fluxos login/paywall, CI no GitHub Actions, monitoramento (Sentry), backup do Supabase.
 9. **Migrar para Supabase Auth** é opção se quiser login social/MFA/reset de senha prontos em vez de manter auth própria; o schema `users` atual teria de ser reconciliado com `auth.users`.
+
+## 6. Checkout de assinaturas (Asaas) — implementado
+
+- `/assinar/[curso]`: preço sempre lido do banco; valida CPF/CNPJ; cria cliente e assinatura mensal no Asaas (cliente escolhe Pix/boleto/cartão na fatura); só aceita link de fatura de `*.asaas.com`.
+- `/api/webhooks/asaas`: autenticado por token (timing-safe), idempotente, rejeita pagamento de valor menor que a mensalidade, nunca encurta um prazo já concedido.
+- `/cadastro` (conta de aluno aberta, sem acesso a nada pago), `/conta` (ver e cancelar assinaturas), `/cursos-admin` (definir mensalidade), dashboard com MRR e assinaturas ativas.
+
+**Ainda não validado de ponta a ponta:** falta a chave do sandbox do Asaas e a migração aplicada. Teste no sandbox antes de ligar `production`.
+
+Pendências conhecidas: evento atrasado e fora de ordem pode reativar acesso (consultar `GET /payments/{id}` antes de ativar); sem e-mail transacional (boas-vindas, cobrança em atraso); sem nota fiscal; cadastro sem verificação de e-mail; sem upgrade/troca de plano; reembolso/chargeback só pelo webhook.

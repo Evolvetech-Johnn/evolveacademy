@@ -73,6 +73,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           Entrar
         </button>
         <p className="text-xs text-text text-center">
+          Ainda não tem conta?{' '}
+          <Link href={`/cadastro${safeNext(next, '') ? `?next=${encodeURIComponent(safeNext(next, ''))}` : ''}`} className="underline underline-offset-2">
+            Criar conta
+          </Link>
+        </p>
+        <p className="text-xs text-text text-center">
           <Link href="/" className="underline underline-offset-2">
             Voltar para o site
           </Link>

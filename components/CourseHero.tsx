@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { brl } from '../lib/billing';
 import { motion } from 'framer-motion';
 import { containerVariants, itemVariants } from '../animations/variants';
 
@@ -9,9 +10,11 @@ interface CourseHeroProps {
   title: string;
   text: string;
   freeLessonSlug: string;
+  /** mensalidade em R$; null = ainda sem preço (sem botão de assinatura) */
+  price?: number | null;
 }
 
-export default function CourseHero({ course, title, text, freeLessonSlug }: CourseHeroProps) {
+export default function CourseHero({ course, title, text, freeLessonSlug, price }: CourseHeroProps) {
   return (
     <section className="pt-20 pb-16 md:pt-28 md:pb-24 relative">
       <div className="absolute left-2 sm:left-4 md:left-8 top-20 bottom-0 w-px bg-accent-primary/30" />
@@ -34,11 +37,23 @@ export default function CourseHero({ course, title, text, freeLessonSlug }: Cour
             7 módulos, 42 aulas: {text}
           </motion.p>
           <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
+            {price ? (
+              <Link
+                href={`/assinar/${course}`}
+                className="block w-full sm:w-auto text-center px-6 py-3.5 bg-accent-secondary text-base font-semibold rounded-lg hover:bg-accent-secondary/90 active:scale-95 transition-all"
+              >
+                Assinar por {brl(price)}/mês
+              </Link>
+            ) : null}
             <Link
               href={`/cursos/${course}/aulas/${freeLessonSlug}`}
-              className="block w-full sm:w-auto text-center px-6 py-3.5 bg-accent-secondary text-base font-semibold rounded-lg hover:bg-accent-secondary/90 active:scale-95 transition-all"
+              className={`block w-full sm:w-auto text-center px-6 py-3.5 font-semibold rounded-lg active:scale-95 transition-all ${
+                price
+                  ? 'bg-transparent border border-gray-200 text-text hover:border-gray-300'
+                  : 'bg-accent-secondary text-base hover:bg-accent-secondary/90'
+              }`}
             >
-              Começar agora
+              {price ? 'Ver aula grátis' : 'Começar agora'}
             </Link>
             <a
               href="#modulos"

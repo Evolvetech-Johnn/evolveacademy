@@ -74,6 +74,17 @@ Conteúdo de curso é modelado em `courses` → `modules` → `lessons` (ver `su
 
 **Acesso e login.** Autenticação própria por e-mail e senha (scrypt, `lib/auth.ts` e `lib/password.ts`) com cookie de sessão assinado. Papéis: `owner`/`professor` (painel, alunos, cursos) e `student` (área do aluno). Só a primeira aula de cada curso é prévia aberta; as demais exigem login e matrícula ativa (`enrollments`). O professor cria alunos e libera/revoga cursos em `/alunos`; todos trocam a senha em `/conta`. Contas iniciais: `npm run seed:users` (senhas aleatórias mostradas uma vez, ou `SEED_*_PASSWORD`). Análise de segurança e roadmap: [docs/analise-plataforma.md](docs/analise-plataforma.md).
 
+## Assinaturas (Asaas)
+
+Mensalidade por curso. Fluxo: `/cursos/<curso>` → **Assinar** → `/assinar/<curso>` (login/cadastro, CPF/CNPJ) → fatura hospedada no Asaas (Pix, boleto ou cartão) → **webhook** `POST /api/webhooks/asaas` libera o acesso. Só o webhook libera ou fecha acesso pago.
+
+1. Rode `supabase/migrations/002_assinaturas.sql` no SQL editor do Supabase **antes** de publicar (cria `subscriptions` e `enrollments.access_until`).
+2. Variáveis: `ASAAS_API_KEY`, `ASAAS_ENV` (`sandbox` até validar; `production` para cobrar), `ASAAS_WEBHOOK_TOKEN`.
+3. No Asaas, Integrações > Webhooks: URL `https://SEU-DOMINIO/api/webhooks/asaas`, o mesmo token, eventos de cobrança e de assinatura.
+4. No painel (`/cursos-admin`), defina a mensalidade de cada curso. Sem preço, o curso não mostra o botão de assinatura.
+
+Regras: acesso = pagamento confirmado + 1 mês + 3 dias de tolerância; atraso mantém o acesso até o fim da tolerância; estorno/chargeback fecha na hora; cancelar (em `/conta`) mantém o período já pago. Liberação manual pelo professor (`/alunos`) não expira. `npm run test:billing` testa as regras puras.
+
 ## Estrutura do Projeto
 
 ```

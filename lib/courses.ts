@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { supabase } from './supabase';
 import { log } from './log';
+import { accessActive } from './billing';
 import type { Course, CourseModule, Lesson } from './types';
 
 export interface PlainLesson {
@@ -130,25 +131,24 @@ export const getLessonBySlug = cache(async (slug: string): Promise<LessonDetail 
   return lesson ? toLessonDetail(lesson) : null;
 });
 
-/** Cursos (ids) em que o usuário tem matrícula ativa. */
+/** Cursos (ids) em que o usuário tem acesso vigente (matrícula ativa e dentro do prazo, se houver). */
 export async function activeCourseIds(userId: string): Promise<Set<string>> {
   const { data, error } = await supabase
     .from('enrollments')
-    .select('course_id')
+    .select('course_id, status, access_until')
     .eq('user_id', userId)
     .eq('status', 'active');
   if (error) fail('enrollments.doUsuario', error);
-  return new Set((data ?? []).map((row) => row.course_id as string));
+  return new Set((data ?? []).filter((r) => accessActive(r.status, r.access_until)).map((r) => r.course_id as string));
 }
 
 export async function hasActiveEnrollment(userId: string, courseId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from('enrollments')
-    .select('id')
+    .select('status, access_until')
     .eq('user_id', userId)
     .eq('course_id', courseId)
-    .eq('status', 'active')
     .maybeSingle();
   if (error) fail('enrollments.ativa', error);
-  return !!data;
+  return !!data && accessActive(data.status, data.access_until);
 }

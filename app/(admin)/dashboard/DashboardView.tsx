@@ -11,6 +11,8 @@ interface DashboardData {
     lessonCount: number;
     enrollmentCount: number;
     studentCount: number;
+    mrr: number;
+    assinaturas: number;
   };
   courses: {
     id: string;
@@ -53,7 +55,7 @@ export default function DashboardView() {
     );
   }
 
-  const metrics = data?.metrics || { courseCount: 0, moduleCount: 0, lessonCount: 0, enrollmentCount: 0, studentCount: 0 };
+  const metrics = data?.metrics || { courseCount: 0, moduleCount: 0, lessonCount: 0, enrollmentCount: 0, studentCount: 0, mrr: 0, assinaturas: 0 };
   const courses = data?.courses || [];
 
   const cards = [
@@ -62,6 +64,8 @@ export default function DashboardView() {
     { label: 'Aulas', value: metrics.lessonCount },
     { label: 'Alunos', value: metrics.studentCount },
     { label: 'Matrículas ativas', value: metrics.enrollmentCount },
+    { label: 'Assinaturas ativas', value: metrics.assinaturas },
+    { label: 'Receita mensal (MRR)', value: metrics.mrr.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) },
   ];
 
   return (
@@ -71,7 +75,7 @@ export default function DashboardView() {
         <p className="text-text mt-1">Visão geral da plataforma de cursos</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {cards.map((card) => (
           <div key={card.label} className="p-6 border border-gray-100 rounded-xl bg-surface">
             <p className="text-sm font-medium text-text">{card.label}</p>

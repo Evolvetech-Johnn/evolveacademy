@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { brl } from '../lib/billing';
 import { motion } from 'framer-motion';
 import { fadeInUpVariants } from '../animations/variants';
 
@@ -9,9 +10,10 @@ interface CourseCtaFinalProps {
   title: string;
   text: string;
   freeLessonSlug: string;
+  price?: number | null;
 }
 
-export default function CourseCtaFinal({ course, title, text, freeLessonSlug }: CourseCtaFinalProps) {
+export default function CourseCtaFinal({ course, title, text, freeLessonSlug, price }: CourseCtaFinalProps) {
   return (
     <section className="bg-base text-white py-16 md:py-24">
       <motion.div
@@ -28,10 +30,10 @@ export default function CourseCtaFinal({ course, title, text, freeLessonSlug }: 
           {text}
         </p>
         <Link
-          href={`/cursos/${course}/aulas/${freeLessonSlug}`}
+          href={price ? `/assinar/${course}` : `/cursos/${course}/aulas/${freeLessonSlug}`}
           className="block w-full sm:w-auto sm:inline-block text-center px-8 py-4 bg-accent-secondary text-base font-semibold rounded-lg hover:bg-accent-secondary/90 active:scale-95 transition-all"
         >
-          Começar o curso agora
+          {price ? `Assinar por ${brl(price)}/mês` : 'Começar o curso agora'}
         </Link>
       </motion.div>
     </section>

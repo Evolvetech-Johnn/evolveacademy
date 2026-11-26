@@ -50,6 +50,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
   const { modules } = data;
   const firstLessonSlug =
     modules.flatMap((m) => m.lessons).find((l) => l.isFreePreview)?.slug ?? modules[0]?.lessons[0]?.slug ?? '';
+  const price = Number(data.course.price ?? 0) || null;
   const glossaryCount = getGlossary(course).length;
 
   const benefits = content.benefits.map(({ iconPath, title, description }) => ({
@@ -72,14 +73,15 @@ export default async function CoursePage({ params }: CoursePageProps) {
           description: content.metaDescription,
           url: `${siteUrl()}/cursos/${course}`,
           inLanguage: 'pt-BR',
-          isAccessibleForFree: false, // só a primeira aula é prévia; o resto exige conta de aluno
+          isAccessibleForFree: false, // só a primeira aula é prévia; o resto exige assinatura
+          ...(price ? { offers: { '@type': 'Offer', price: String(price), priceCurrency: 'BRL', category: 'Subscription', url: `${siteUrl()}/assinar/${course}` } } : {}),
           provider: { '@type': 'Organization', name: 'EvolveTech Solutions', url: siteUrl() },
           hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
         }}
       />
       <Header />
       <main id="conteudo" tabIndex={-1}>
-        <CourseHero course={course} title={content.heroTitle} text={content.heroText} freeLessonSlug={firstLessonSlug} />
+        <CourseHero course={course} title={content.heroTitle} text={content.heroText} freeLessonSlug={firstLessonSlug} price={price} />
         <Benefits
           id="o-que-voce-aprende"
           title="O que você vai aprender"
@@ -130,7 +132,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
         )}
         <SocialProof authorities={content.authorities} text={content.trustText} />
         <Faq items={content.faq} />
-        <CourseCtaFinal course={course} title={content.ctaTitle} text={content.ctaText} freeLessonSlug={firstLessonSlug} />
+        <CourseCtaFinal course={course} title={content.ctaTitle} text={content.ctaText} freeLessonSlug={firstLessonSlug} price={price} />
       </main>
       <Footer />
     </div>

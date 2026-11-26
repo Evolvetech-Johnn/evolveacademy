@@ -3,7 +3,9 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { isStaff, MIN_PASSWORD, requireUser } from '@/lib/auth';
 import { sair } from '@/app/login/actions';
-import { trocarSenha } from './actions';
+import { supabase } from '@/lib/supabase';
+import { brl } from '@/lib/billing';
+import { cancelarAssinatura, trocarSenha } from './actions';
 
 export const metadata = { title: 'Minha conta' };
 export const dynamic = 'force-dynamic';
@@ -13,13 +15,21 @@ const MENSAGENS: Record<string, string> = {
   fraca: `A nova senha precisa ter ao menos ${MIN_PASSWORD} caracteres e não pode ser repetitiva.`,
   atual: 'A senha atual está incorreta.',
   indisponivel: 'Não foi possível salvar agora. Tente novamente.',
+  cancelar: 'Não foi possível cancelar agora. Tente novamente ou fale com a equipe.',
 };
+
+const STATUS: Record<string, string> = { pending: 'aguardando pagamento', active: 'ativa', past_due: 'pagamento em atraso', cancelled: 'cancelada' };
 
 const ROTULO = { owner: 'Administrador', professor: 'Professor', student: 'Aluno' } as const;
 
-export default async function ContaPage({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
+export default async function ContaPage({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string; aviso?: string }> }) {
   const user = await requireUser('/conta');
-  const { erro, ok } = await searchParams;
+  const { erro, ok, aviso } = await searchParams;
+  const { data: subs } = await supabase
+    .from('subscriptions')
+    .select('id, status, value, courses(title)')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false });
   const campo = 'w-full rounded-lg border border-gray-300 px-3 py-2';
 
   return (
@@ -42,6 +52,32 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
           )}
         </div>
 
+        {(subs ?? []).length > 0 && (
+          <section className="p-6 border border-gray-100 rounded-xl bg-surface mb-6" aria-labelledby="assinaturas">
+            <h2 id="assinaturas" className="text-lg font-semibold text-base mb-3">Minhas assinaturas</h2>
+            {aviso === 'atraso' && <p role="alert" className="text-sm text-red-700 mb-3">Há uma cobrança em atraso. Pague pelo link enviado por e-mail pelo Asaas ou fale com a equipe.</p>}
+            {ok === 'cancelada' && <p role="status" className="text-sm text-green-700 mb-3">Assinatura cancelada. Você mantém o acesso até o fim do período já pago.</p>}
+            <ul className="space-y-3">
+              {(subs ?? []).map((sub) => {
+                const curso = (sub.courses as unknown as { title: string } | null)?.title ?? 'Curso';
+                return (
+                  <li key={sub.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-text">
+                      {curso} — {brl(Number(sub.value))}/mês — <strong>{STATUS[sub.status] ?? sub.status}</strong>
+                    </span>
+                    {sub.status !== 'cancelled' && (
+                      <form action={cancelarAssinatura}>
+                        <input type="hidden" name="assinatura" value={sub.id} />
+                        <button type="submit" className="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50 whitespace-nowrap">Cancelar</button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         <form action={trocarSenha} className="p-6 border border-gray-100 rounded-xl bg-surface space-y-4">
           <h2 className="text-lg font-semibold text-base">Trocar senha</h2>
           {[
@@ -61,7 +97,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
               {MENSAGENS[erro]}
             </p>
           )}
-          {ok && (
+          {ok === '1' && (
             <p role="status" className="text-sm text-green-700">
               Senha alterada. Os outros dispositivos foram desconectados.
             </p>

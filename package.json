@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "seed:course": "npx tsx scripts/seedCourses.ts",
     "seed:users": "npx tsx scripts/seedUsers.ts",
+    "test:billing": "npx tsx scripts/testeBilling.ts",
     "check:webdesign": "node scripts/checarExemplosWebdesign.mjs"
   },
   "dependencies": {
