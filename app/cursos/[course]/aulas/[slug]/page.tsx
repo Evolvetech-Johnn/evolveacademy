@@ -62,7 +62,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
     if (!user) redirect(`/login?next=${encodeURIComponent(`/cursos/${course}/aulas/${slug}`)}`);
     return (
       <div className="min-h-screen bg-surface">
-        <Header logged={!!user} />
+        <Header logged={!!user} staff={!!user && isStaff(user.role)} />
         <main id="conteudo" tabIndex={-1} className="max-w-xl mx-auto px-4 sm:px-6 py-16 text-center">
           <h1 className="text-2xl sm:text-3xl font-bold text-base mb-3">Esta aula é exclusiva para alunos</h1>
           <p className="text-text mb-6">
@@ -82,7 +82,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
   return (
     <div className="min-h-screen bg-surface">
-      <Header logged={!!user} />
+      <Header logged={!!user} staff={!!user && isStaff(user.role)} />
       <div
         className={`mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-16 ${hasAccess ? 'max-w-6xl lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10' : 'max-w-3xl'}`}
       >

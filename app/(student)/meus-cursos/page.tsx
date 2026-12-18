@@ -24,7 +24,7 @@ export default async function MeusCursosPage() {
 
   return (
     <>
-      <Header logged />
+      <Header logged staff={isStaff(user.role)} />
       <main id="conteudo" tabIndex={-1} className="max-w-3xl mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-16">
         <h1 className="text-2xl sm:text-3xl font-bold text-base mb-6 sm:mb-8">Meus cursos</h1>
 

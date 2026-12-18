@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { containerVariants, itemVariants } from '../animations/variants';
 
 // `logged`: só as páginas dinâmicas sabem quem está logado (o cookie é httpOnly).
-export default function Header({ logged = false }: { logged?: boolean }) {
+export default function Header({ logged = false, staff = false }: { logged?: boolean; staff?: boolean }) {
   const pathname = usePathname();
   const isInCourse = pathname?.startsWith('/cursos/');
 
@@ -30,6 +30,11 @@ export default function Header({ logged = false }: { logged?: boolean }) {
             <Link href="/#cursos" className="text-text hover:text-base font-medium transition-colors hidden sm:inline">
               Cursos
             </Link>
+            {staff && (
+              <Link href="/dashboard" className="text-text hover:text-base font-medium transition-colors">
+                Painel
+              </Link>
+            )}
             <Link href={logged ? '/meus-cursos' : '/login'} className="text-text hover:text-base font-medium transition-colors">
               {logged ? 'Meus cursos' : 'Entrar'}
             </Link>

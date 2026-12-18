@@ -9,6 +9,7 @@ import { sair } from '@/app/login/actions';
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: 'home' },
   { label: 'Cursos', href: '/cursos-admin', icon: 'book' },
+  { label: 'Ver como aluno', href: '/meus-cursos', icon: 'book' },
   { label: 'Alunos', href: '/alunos', icon: 'users' },
   { label: 'Usuários', href: '/usuarios', icon: 'users' },
   { label: 'Configurações', href: '/settings', icon: 'settings' },
