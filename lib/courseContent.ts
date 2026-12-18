@@ -105,7 +105,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
     name: 'Web Design',
     metaTitle: 'Curso de Web Design: do Zero ao Avançado | Evolveacademy',
     metaDescription:
-      '7 módulos, 42 aulas — HTML semântico, CSS, UI/UX, JavaScript, performance e acessibilidade com frameworks consagrados e exercícios práticos.',
+      '7 módulos, 43 aulas — HTML semântico, CSS, UI/UX, JavaScript, performance e acessibilidade com frameworks consagrados e exercícios práticos.',
     heroTitle: 'Web design não é deixar bonito. É resolver o problema de quem usa — e saber construir a solução.',
     heroText:
       'de HTML semântico e CSS a UI/UX, JavaScript, performance e acessibilidade, construindo um site completo, aula por aula, até publicá-lo. Do "o que é web design de verdade" até a carreira.',
@@ -129,7 +129,7 @@ export const COURSE_CONTENT: Record<string, CourseContent> = {
         description: 'Meça performance e acessibilidade com critérios reais e publique o seu site de verdade, com domínio e deploy automático.',
       },
     ],
-    modulesSubtitle: '42 aulas organizadas numa sequência que vai dos fundamentos à estratégia e carreira.',
+    modulesSubtitle: '43 aulas organizadas numa sequência que vai dos fundamentos à estratégia e carreira.',
     moduleHooks: {
       1: 'Entenda web design como a construção de uma experiência que resolve um problema, e como a web funciona por baixo: navegador, servidor, HTML, CSS e JavaScript.',
       2: 'HTML semântico não é detalhe: é a base de acessibilidade, SEO e manutenção. Aprenda a estruturar páginas que fazem sentido para pessoas e máquinas.',

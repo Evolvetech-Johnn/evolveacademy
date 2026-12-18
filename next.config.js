@@ -30,7 +30,10 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   // a página de glossário lê docs/curso-*.md; garante os arquivos no pacote de qualquer rota que o use
-  outputFileTracingIncludes: { '/cursos/[course]/glossario': ['./docs/curso-*.md'] },
+  outputFileTracingIncludes: {
+    '/cursos/[course]': ['./docs/curso-*.md'],
+    '/cursos/[course]/glossario': ['./docs/curso-*.md'],
+  },
   async redirects() {
     return [{ source: '/admin-login', destination: '/login', permanent: true }];
   },

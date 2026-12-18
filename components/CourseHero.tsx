@@ -9,12 +9,14 @@ interface CourseHeroProps {
   course: string;
   title: string;
   text: string;
+  /** total de aulas do curso, vindo do banco */
+  lessonCount: number;
   freeLessonSlug: string;
   /** mensalidade em R$; null = ainda sem preço (sem botão de assinatura) */
   price?: number | null;
 }
 
-export default function CourseHero({ course, title, text, freeLessonSlug, price }: CourseHeroProps) {
+export default function CourseHero({ course, title, text, lessonCount, freeLessonSlug, price }: CourseHeroProps) {
   return (
     <section className="pt-20 pb-16 md:pt-28 md:pb-24 relative">
       <div className="absolute left-2 sm:left-4 md:left-8 top-20 bottom-0 w-px bg-accent-primary/30" />
@@ -27,14 +29,14 @@ export default function CourseHero({ course, title, text, freeLessonSlug, price 
         >
           <motion.div variants={itemVariants} className="mb-4">
             <span className="inline-block px-3 py-1 bg-accent-secondary/10 text-accent-secondary-strong rounded-full text-sm font-medium">
-              Curso online · 7 módulos · 42 aulas
+              Curso online · 7 módulos · {lessonCount} aulas
             </span>
           </motion.div>
           <motion.h1 variants={itemVariants} className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-base mb-6 leading-tight">
             {title}
           </motion.h1>
           <motion.p variants={itemVariants} className="text-lg md:text-xl text-text mb-8 max-w-2xl sm:text-justify">
-            7 módulos, 42 aulas: {text}
+            7 módulos, {lessonCount} aulas: {text}
           </motion.p>
           <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
             {price ? (

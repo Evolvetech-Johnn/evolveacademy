@@ -78,6 +78,21 @@ export function hasDb(): boolean {
   return !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
+/**
+ * Banco fora do ar não pode derrubar o deploy: durante o `next build` a consulta que falha devolve o
+ * fallback (a página se corrige na próxima revalidação). Em execução o erro continua subindo, para o
+ * ISR manter a última versão boa em vez de guardar uma página vazia.
+ */
+export async function duringBuild<T>(query: () => PromiseLike<T>, fallback: T): Promise<T> {
+  try {
+    return await query();
+  } catch (error) {
+    if (process.env.NEXT_PHASE !== 'phase-production-build') throw error;
+    log('warn', 'build.sem_banco');
+    return fallback;
+  }
+}
+
 // Falha de banco é erro (500 + log), nunca "não encontrado".
 function fail(op: string, error: { message?: string }): never {
   log('error', 'db.falha', { op, mensagem: error.message ?? String(error) });

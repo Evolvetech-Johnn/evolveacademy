@@ -4,7 +4,7 @@ import Benefits from '../components/Benefits';
 import FeaturedCourses from '../components/FeaturedCourses';
 import Footer from '../components/Footer';
 import { supabase } from '../lib/supabase';
-import { hasDb } from '../lib/courses';
+import { duringBuild, hasDb } from '../lib/courses';
 import { log } from '../lib/log';
 import type { Course } from '../lib/types';
 
@@ -56,7 +56,7 @@ async function getPublishedCourses(): Promise<Pick<Course, 'slug' | 'title' | 'd
 }
 
 export default async function Home() {
-  const courses = await getPublishedCourses();
+  const courses = await duringBuild(getPublishedCourses, []);
 
   return (
     <div className="min-h-screen bg-surface">

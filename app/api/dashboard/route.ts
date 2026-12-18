@@ -11,11 +11,15 @@ export async function GET() {
   if (!isStaff(user.role)) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
 
   try {
+    const count = (r: { count: number | null; error: unknown }) => {
+      if (r.error) throw r.error;
+      return r.count ?? 0;
+    };
     const [courseCount, moduleCount, lessonCount, studentCount, enrollments, courses, subs] = await Promise.all([
-      supabase.from('courses').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
-      supabase.from('modules').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
-      supabase.from('lessons').select('id', { count: 'exact', head: true }).then((r) => r.count ?? 0),
-      supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'student').then((r) => r.count ?? 0),
+      supabase.from('courses').select('id', { count: 'exact', head: true }).then(count),
+      supabase.from('modules').select('id', { count: 'exact', head: true }).then(count),
+      supabase.from('lessons').select('id', { count: 'exact', head: true }).then(count),
+      supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'student').then(count),
       supabase.from('enrollments').select('course_id').eq('status', 'active'),
       supabase.from('courses').select('*').order('created_at', { ascending: false }).returns<Course[]>(),
       supabase.from('subscriptions').select('value, status').in('status', ['active', 'past_due']),

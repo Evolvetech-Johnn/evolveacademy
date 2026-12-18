@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro de cliente | Barbearia Navalha</title>
+  <meta name="description" content="Cadastre-se na Barbearia Navalha e agende seu corte com o barbeiro de sua preferência.">
+  <meta name="robots" content="noindex"><!-- SITE DE EXEMPLO DO CURSO: remova esta linha ao publicar o seu -->
+  <link rel="stylesheet" href="css/cadastro.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="js/cadastro.js" defer></script>
+</head>
+<body>
+  <main class="pagina">
+    <header class="marca">
+      <p class="marca__nome">Navalha<span>&</span>Prosa</p>
+      <p class="marca__lema">Barbearia desde 2014</p>
+    </header>
+
+    <section class="cartao" aria-labelledby="titulo">
+      <h1 id="titulo">Crie seu cadastro</h1>
+      <p class="cartao__intro">Leva menos de 2 minutos. Campos com <span aria-hidden="true">*</span><span class="so-leitor">asterisco</span> são obrigatórios.</p>
+
+      <form id="form-cadastro" novalidate>
+        <fieldset>
+          <legend>Seus dados</legend>
+
+          <div class="campo">
+            <label for="nome">Nome completo <span aria-hidden="true">*</span></label>
+            <input id="nome" name="nome" type="text" autocomplete="name" required minlength="5" aria-describedby="nome-erro">
+            <p class="erro" id="nome-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="telefone">WhatsApp <span aria-hidden="true">*</span></label>
+            <input id="telefone" name="telefone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" required pattern="\(\d{2}\) \d{5}-\d{4}" aria-describedby="telefone-ajuda telefone-erro">
+            <p class="ajuda" id="telefone-ajuda">Usamos só para confirmar o horário.</p>
+            <p class="erro" id="telefone-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="email">E-mail <span aria-hidden="true">*</span></label>
+            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-erro">
+            <p class="erro" id="email-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="nascimento">Data de nascimento</label>
+            <input id="nascimento" name="nascimento" type="date" autocomplete="bday" aria-describedby="nascimento-erro">
+            <p class="erro" id="nascimento-erro"></p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Sua preferência</legend>
+
+          <div class="campo">
+            <label for="barbeiro">Barbeiro preferido</label>
+            <select id="barbeiro" name="barbeiro">
+              <option value="">Tanto faz</option>
+              <option value="caio">Caio</option>
+              <option value="rafa">Rafa</option>
+              <option value="theo">Theo</option>
+            </select>
+          </div>
+
+          <div class="campo" role="group" aria-labelledby="servicos-rotulo" aria-describedby="servicos-erro">
+            <p class="rotulo" id="servicos-rotulo">O que você costuma fazer? <span aria-hidden="true">*</span></p>
+            <div class="opcoes">
+              <label class="opcao"><input type="checkbox" name="servicos" value="corte"> Corte</label>
+              <label class="opcao"><input type="checkbox" name="servicos" value="barba"> Barba</label>
+              <label class="opcao"><input type="checkbox" name="servicos" value="sobrancelha"> Sobrancelha</label>
+              <label class="opcao"><input type="checkbox" name="servicos" value="pigmentacao"> Pigmentação</label>
+            </div>
+            <p class="erro" id="servicos-erro"></p>
+          </div>
+
+          <div class="campo" role="radiogroup" aria-labelledby="frequencia-rotulo">
+            <p class="rotulo" id="frequencia-rotulo">Com que frequência você vem?</p>
+            <div class="opcoes">
+              <label class="opcao"><input type="radio" name="frequencia" value="semanal"> Toda semana</label>
+              <label class="opcao"><input type="radio" name="frequencia" value="quinzenal" checked> A cada 15 dias</label>
+              <label class="opcao"><input type="radio" name="frequencia" value="mensal"> Uma vez por mês</label>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="obs">Alguma observação?</label>
+            <textarea id="obs" name="obs" rows="3" maxlength="200" aria-describedby="obs-contador"></textarea>
+            <p class="ajuda" id="obs-contador">0 de 200 caracteres</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Seu acesso</legend>
+
+          <div class="campo">
+            <label for="senha">Senha <span aria-hidden="true">*</span></label>
+            <div class="senha">
+              <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="8" aria-describedby="senha-forca senha-erro">
+              <button type="button" class="senha__ver" aria-controls="senha" aria-pressed="false">Mostrar</button>
+            </div>
+            <p class="forca" id="senha-forca" data-nivel="0">Use 8 ou mais caracteres, com letras e números.</p>
+            <p class="erro" id="senha-erro"></p>
+          </div>
+
+          <div class="campo">
+            <label for="confirmacao">Repita a senha <span aria-hidden="true">*</span></label>
+            <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" required aria-describedby="confirmacao-erro">
+            <p class="erro" id="confirmacao-erro"></p>
+          </div>
+
+          <div class="campo campo--aceite">
+            <label class="opcao"><input id="aceite" name="aceite" type="checkbox" required aria-describedby="aceite-erro"> Li e aceito a política de privacidade e o uso dos meus dados para agendamentos. <span aria-hidden="true">*</span></label>
+            <p class="erro" id="aceite-erro"></p>
+          </div>
+        </fieldset>
+
+        <button class="botao" type="submit">Criar meu cadastro</button>
+        <p class="status" id="status" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

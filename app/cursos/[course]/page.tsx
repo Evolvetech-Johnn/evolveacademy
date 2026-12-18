@@ -22,9 +22,16 @@ interface CoursePageProps {
   params: Promise<{ course: string }>;
 }
 
-export function generateStaticParams() {
-  // sem credenciais do banco (ex.: build de CI) nada é pré-renderizado; as páginas nascem sob demanda
-  return hasDb() ? Object.keys(COURSE_CONTENT).map((course) => ({ course })) : [];
+export async function generateStaticParams() {
+  // sem credenciais ou com o banco fora do ar nada é pré-renderizado; as páginas nascem sob demanda
+  if (!hasDb()) return [];
+  const slugs = Object.keys(COURSE_CONTENT);
+  try {
+    await Promise.all(slugs.map(getCourseWithModules));
+  } catch {
+    return [];
+  }
+  return slugs.map((course) => ({ course }));
 }
 
 export async function generateMetadata({ params }: CoursePageProps): Promise<Metadata> {
@@ -81,7 +88,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
       />
       <Header />
       <main id="conteudo" tabIndex={-1}>
-        <CourseHero course={course} title={content.heroTitle} text={content.heroText} freeLessonSlug={firstLessonSlug} price={price} />
+        <CourseHero course={course} title={content.heroTitle} text={content.heroText} lessonCount={modules.reduce((n, m) => n + m.lessons.length, 0)} freeLessonSlug={firstLessonSlug} price={price} />
         <Benefits
           id="o-que-voce-aprende"
           title="O que você vai aprender"

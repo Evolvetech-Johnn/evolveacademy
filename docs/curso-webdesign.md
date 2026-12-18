@@ -1,6 +1,6 @@
 # Curso de web design: do zero ao avançado
 
-7 módulos · 42 aulas · glossário de 27 termos. Cada aula: objetivo, conceito central (com framework consagrado), aprofundamento tático, exemplo prático (com código real e explicação), contraexemplo, erro comum, exercício de fixação, para ir além.
+7 módulos · 43 aulas · glossário de 27 termos. Cada aula: objetivo, conceito central (com framework consagrado), aprofundamento tático, exemplo prático (com código real e explicação), contraexemplo, erro comum, exercício de fixação, para ir além.
 
 Um projeto único atravessa o curso: o site da Casa Brasa, uma cafeteria fictícia com 4 páginas, guia de estilo, cardápio carregado por JavaScript e formulário validado. Cada exemplo prático mostra um trecho real desse site, e cada exercício traz o "marco do projeto" correspondente para você montar o seu. Ao final do módulo 6, o seu site está publicado; a versão de referência fica em /exemplos/webdesign/casa-brasa/index.html.
 
@@ -1550,6 +1550,101 @@ A biblioteca vale a pena quando o movimento é o produto: linhas do tempo com v�
 
 **Exercício de fixação:** Escolha uma animação de scroll (elementos que aparecem conforme a página rola) e implemente primeiro usando apenas `IntersectionObserver` nativo mais `transition` CSS — só depois pesquise como a mesma animação seria feita em GSAP, comparando a complexidade das duas abordagens. Marco do projeto (opcional): implemente em `meu-site` o efeito de entrada dos cards com `IntersectionObserver` e CSS, só para quem aceita movimento, e confirme no DevTools (Rendering, prefers-reduced-motion) que ele some quando a preferência está ligada.
 **Para ir além:** Explore a documentação oficial do GSAP, especialmente o plugin ScrollTrigger, e observe sites de portfólio premiados (Awwwards.com é uma boa fonte de referência) analisando quais efeitos usam bibliotecas versus CSS puro através das ferramentas de desenvolvedor.
+
+---
+
+## 5.8 Projeto prático: formulário de cadastro completo para uma barbearia
+
+**Objetivo:** Construir, do zero, um formulário de cadastro completo (HTML, CSS e JavaScript) para uma barbearia, juntando o que você viu nas aulas 2.2, 3.4, 4.6 e 5.4: estrutura acessível, visual consistente, validação em tempo real e envio com retorno claro.
+
+**Conceito central:** Um formulário é onde o site deixa de mostrar e passa a pedir, e é onde mais se perde gente. O Baymard Institute, que estuda checkout e cadastro há mais de uma década, aponta como causas recorrentes de abandono formulários longos, campos desnecessários e mensagens de erro vagas. Por isso este projeto parte de uma decisão de design antes do código: a barbearia só precisa de nome, WhatsApp e e-mail para confirmar horários; o resto (data de nascimento, barbeiro preferido, serviços, frequência, observação) melhora o atendimento, mas não pode atrapalhar. O trabalho se divide nas três camadas que você já conhece: o HTML garante que o formulário funcione e seja acessível (rótulos, `fieldset`, `autocomplete`, atributos de validação), o CSS cuida de legibilidade, estados e telas pequenas, e o JavaScript refina a experiência (máscara de telefone, mensagens próprias, conferência de senha) sem ser a única barreira.
+
+**Aprofundamento tático:** Siga esta ordem, porque cada etapa se apoia na anterior. Primeiro o HTML, e só ele: teste o formulário sem CSS e sem JavaScript, preenchendo e enviando. Segundo o CSS, começando pelo celular (aula 4.5), com alvos de toque de pelo menos 44 px e foco visível. Terceiro o JavaScript, sempre como camada extra. Cinco decisões merecem atenção. (1) Todo campo tem `label` ligado por `for` e `id`, nunca só `placeholder`, que some quando a pessoa digita. (2) `autocomplete` correto (`name`, `tel-national`, `email`, `bday`, `new-password`) faz o navegador preencher por você, e reduz o esforço mais do que qualquer máscara. (3) Agrupe com `fieldset` e `legend`, ou `role="group"` quando o grupo for de caixas de seleção, para que o leitor de tela anuncie a pergunta junto de cada opção. (4) Mensagens de erro dizem o que fazer ("Use o formato (11) 91234-5678"), não o que deu errado ("Campo inválido"), e ficam coladas ao campo, ligadas por `aria-describedby`. (5) A cor nunca é a única pista: o erro tem texto, a força da senha tem texto, e o contraste do texto sobre o fundo escuro passa de 4,5:1 (aula 1.6).
+
+**Exemplo prático:**
+A barbearia fictícia Navalha & Prosa tem uma página única de cadastro, com três grupos: dados, preferências e acesso. O site completo e funcionando está em `/exemplos/webdesign/barbearia/index.html`. Abra no navegador, tente enviar vazio e depois preencha de verdade. Veja as peças, uma camada por vez. Começamos pelo HTML de um campo com ajuda e erro:
+```html
+<!-- barbearia/index.html -->
+<div class="campo">
+  <label for="telefone">WhatsApp <span aria-hidden="true">*</span></label>
+  <input id="telefone" name="telefone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" required pattern="\(\d{2}\) \d{5}-\d{4}" aria-describedby="telefone-ajuda telefone-erro">
+  <p class="ajuda" id="telefone-ajuda">Usamos só para confirmar o horário.</p>
+  <p class="erro" id="telefone-erro"></p>
+</div>
+```
+O `type="tel"` abre o teclado numérico no celular, `inputmode="numeric"` reforça isso, `required` e `pattern` fazem a validação nativa, e `aria-describedby` liga o campo à ajuda e ao parágrafo de erro (vazio até o JavaScript preenchê-lo). Para perguntas de várias respostas, o grupo recebe nome e a mensagem de erro própria:
+```html
+<!-- barbearia/index.html -->
+<div class="campo" role="group" aria-labelledby="servicos-rotulo" aria-describedby="servicos-erro">
+  <p class="rotulo" id="servicos-rotulo">O que você costuma fazer? <span aria-hidden="true">*</span></p>
+  <div class="opcoes">
+    <label class="opcao"><input type="checkbox" name="servicos" value="corte"> Corte</label>
+    <label class="opcao"><input type="checkbox" name="servicos" value="barba"> Barba</label>
+```
+Agora o CSS. As cores e medidas ficam em variáveis (aula 3.5), o estado de erro é uma regra que reage ao atributo que o JavaScript escreve, e a opção marcada ganha destaque com `:has()`:
+```css
+/* barbearia/css/cadastro.css */
+:root {
+  --fundo: #14110f;
+  --cartao: #1f1a17;
+  --borda: #4a413b;
+  --texto: #f3ece4;
+  --destaque: #d9a441;
+  --erro: #ff9b8f;
+}
+:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--erro); }
+.erro:empty { display: none; }
+.opcao:has(input:checked) { border-color: var(--destaque); background: rgba(217, 164, 65, 0.12); }
+```
+Por fim o JavaScript. A base é a mesma da aula 5.4: a mensagem vem do tipo de erro que o navegador reporta, e as regras que o HTML não cobre entram por `setCustomValidity`, como a conferência da senha:
+```js
+// barbearia/js/cadastro.js
+function validarCampo(campo) {
+  // regras que o HTML sozinho não cobre entram como erro personalizado
+  if (campo.name === 'confirmacao') {
+    campo.setCustomValidity(campo.value !== formulario.senha.value ? 'As senhas não são iguais.' : '');
+  }
+  return mostrarErro(campo, campo.checkValidity() ? '' : mensagemDeErro(campo));
+}
+```
+A máscara do telefone troca o que a pessoa digitou pelo formato `(11) 91234-5678`, mantendo só os dígitos como fonte da verdade:
+```js
+// barbearia/js/cadastro.js
+formulario.telefone.addEventListener('input', (evento) => {
+  const digitos = evento.target.value.replace(/\D/g, '').slice(0, 11);
+  const ddd = digitos.slice(0, 2);
+  const parteA = digitos.slice(2, 7);
+  const parteB = digitos.slice(7);
+  let texto = ddd ? `(${ddd}` : '';
+  if (ddd.length === 2) texto += ') ' + parteA;
+  if (parteB) texto += '-' + parteB;
+  evento.target.value = texto;
+});
+```
+O envio junta tudo. O `submit` é interceptado, todos os campos e o grupo de serviços são conferidos, o foco vai ao primeiro problema, e só então os dados são montados, sem a senha e a confirmação, e enviados:
+```js
+// barbearia/js/cadastro.js
+formulario.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const invalidos = campos.filter((campo) => !validarCampo(campo));
+  const servicosOk = validarServicos();
+
+  if (invalidos.length > 0 || !servicosOk) {
+    const total = invalidos.length + (servicosOk ? 0 : 1);
+    status.className = 'status status--erro';
+    status.textContent = `Revise ${total} ${total === 1 ? 'campo' : 'campos'} antes de enviar.`;
+    (invalidos[0] ?? servicos[0]).focus(); // leva o foco ao primeiro problema
+    return;
+  }
+```
+Quatro detalhes explicam por que ele parece profissional. O botão fica desabilitado durante o envio, para impedir clique duplo, e volta ao normal num bloco `finally`, mesmo se der erro. O resultado é anunciado numa região `role="status"`, então quem usa leitor de tela também fica sabendo. A senha tem um botão "Mostrar" com `aria-pressed`, porque ver o que digitou reduz erros em telas pequenas. E a força da senha é dita em palavras ("Senha fraca", "Senha forte"), nunca só com cor. Um limite precisa ficar claro: no site de exemplo não existe servidor, então `enviarCadastro` apenas simula uma espera. Num projeto real ela vira um `fetch` com `POST` (aula 5.5) e o servidor valida tudo de novo, guarda a senha com hash e só então responde.
+**Contraexemplo:** Um cadastro de barbearia com doze campos obrigatórios (CPF, endereço completo, profissão, como conheceu), `placeholder` no lugar do rótulo, erros que aparecem todos juntos em um `alert()` e um botão "Enviar" que continua clicável enquanto a requisição está em andamento. O resultado típico é desistência no meio, cadastros duplicados e dados falsos, porque quem quer só marcar um corte não vai entregar o CPF para isso.
+
+**Erro comum:** Tratar a validação do JavaScript como segurança. Ela é conforto: qualquer pessoa pode desligar o script ou chamar o endereço de envio direto. Outro erro frequente é mascarar com `type="number"` campos que não são quantidades, como telefone: o navegador passa a aceitar `e`, mostra setas de incremento e apaga zeros à esquerda. Para telefone, use `type="tel"`.
+
+**Exercício de fixação:** Refaça o formulário da barbearia para o seu próprio cliente fictício (uma barbearia, um salão, uma clínica) em três arquivos, `index.html`, `css/cadastro.css` e `js/cadastro.js`, seguindo a ordem da aula: primeiro só HTML, depois CSS mobile-first, depois JavaScript. Requisitos: pelo menos um campo de cada tipo (texto, `tel`, `email`, `date`, `select`, caixas de seleção, `radio`, `textarea`, senha); `label` em todos; `autocomplete` correto; validação com `checkValidity()` e mensagens próprias; máscara de telefone; confirmação de senha; foco no primeiro erro; resultado anunciado em `role="status"`. Marco do projeto: publique a página no seu `meu-site` com o link no menu. Depois teste só com o teclado (Tab, Espaço, Enter), com o zoom em 200% e com a tela em 320 px de largura.
+**Para ir além:** Leia no MDN os guias "Client-side form validation" e "HTML attribute: autocomplete", e as pesquisas de formulários do Baymard Institute (baymard.com). Como desafio, acrescente um segundo passo ("Escolha o horário") com uma barra de progresso acessível, ou salve o rascunho no `localStorage` para que quem fechou a aba sem querer não perca o que digitou (nunca guarde a senha).
 
 ---
 

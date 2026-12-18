@@ -23,7 +23,8 @@ const md = readFileSync('docs/curso-webdesign.md', 'utf-8').split('\n# Glossári
 const cache = new Map();
 const linhasDoArquivo = (arquivo) => {
   if (!cache.has(arquivo)) {
-    const caminho = join(RAIZ_SITE, arquivo);
+    // trechos da aula 5.8 citam o arquivo como barbearia/...: ficam ao lado do site da Casa Brasa
+    const caminho = arquivo.startsWith('barbearia/') ? join('public/exemplos/webdesign', arquivo) : join(RAIZ_SITE, arquivo);
     cache.set(arquivo, existsSync(caminho) ? new Set(readFileSync(caminho, 'utf-8').split('\n').map(normalizar)) : null);
   }
   return cache.get(arquivo);
