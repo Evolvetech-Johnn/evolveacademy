@@ -55,7 +55,7 @@ export default async function AssinarPage({
 
   return (
     <>
-      <Header />
+      <Header logged />
       <main id="conteudo" tabIndex={-1} className="max-w-md mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <h1 className="text-2xl sm:text-3xl font-bold text-base mb-1">Assinar o curso de {content.name}</h1>
         <p className="text-text mb-6">{course.title}</p>

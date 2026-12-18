@@ -34,7 +34,7 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Header />
+      <Header logged />
       <main id="conteudo" tabIndex={-1} className="max-w-md mx-auto px-4 sm:px-6 py-8 sm:py-16">
         <h1 className="text-2xl sm:text-3xl font-bold text-base mb-1">Minha conta</h1>
         <p className="text-text mb-6">

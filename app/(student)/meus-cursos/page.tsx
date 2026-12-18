@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import CourseNav from '@/components/CourseNav';
 import { activeCourseIds, getCourseWithModules, hasDb } from '@/lib/courses';
 import { isStaff, requireUser } from '@/lib/auth';
 import { COURSE_CONTENT } from '@/lib/courseContent';
@@ -24,7 +24,7 @@ export default async function MeusCursosPage() {
 
   return (
     <>
-      <Header />
+      <Header logged />
       <main id="conteudo" tabIndex={-1} className="max-w-3xl mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-16">
         <h1 className="text-2xl sm:text-3xl font-bold text-base mb-6 sm:mb-8">Meus cursos</h1>
 
@@ -36,27 +36,9 @@ export default async function MeusCursosPage() {
             <h2 className="text-lg sm:text-xl font-semibold text-base mb-1">{course.title}</h2>
             <p className="text-text mb-6 sm:text-justify">{course.description}</p>
 
-            <div className="space-y-6">
-              {modules.map((mod) => (
-                <div key={mod._id}>
-                  <h3 className="font-semibold text-base mb-2">
-                    Módulo {mod.order} — {mod.title}
-                  </h3>
-                  <ul className="space-y-1 pl-2 sm:pl-4">
-                    {mod.lessons.map((lesson) => (
-                      <li key={lesson._id}>
-                        <Link
-                          href={`/cursos/${slug}/aulas/${lesson.slug}`}
-                          className="text-text hover:text-accent-secondary-strong transition-colors block py-1.5"
-                        >
-                          {lesson.order}. {lesson.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <nav aria-label={`Módulos de ${course.title}`}>
+              <CourseNav course={slug} modules={modules} />
+            </nav>
           </div>
         ))}
       </main>

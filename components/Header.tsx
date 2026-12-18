@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { containerVariants, itemVariants } from '../animations/variants';
 
-export default function Header() {
+// `logged`: só as páginas dinâmicas sabem quem está logado (o cookie é httpOnly).
+export default function Header({ logged = false }: { logged?: boolean }) {
   const pathname = usePathname();
   const isInCourse = pathname?.startsWith('/cursos/');
 
@@ -29,10 +30,10 @@ export default function Header() {
             <Link href="/#cursos" className="text-text hover:text-base font-medium transition-colors hidden sm:inline">
               Cursos
             </Link>
-            <Link href="/login" className="text-text hover:text-base font-medium transition-colors">
-              Entrar
+            <Link href={logged ? '/meus-cursos' : '/login'} className="text-text hover:text-base font-medium transition-colors">
+              {logged ? 'Meus cursos' : 'Entrar'}
             </Link>
-            {!isInCourse && (
+            {!isInCourse && !logged && (
               <Link
                 href="/#cursos"
                 className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-accent-primary-strong text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-accent-primary-strong/90 active:scale-95 transition-all whitespace-nowrap"

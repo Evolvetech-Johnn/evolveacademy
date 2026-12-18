@@ -85,6 +85,8 @@ Mensalidade por curso. Fluxo: `/cursos/<curso>` → **Assinar** → `/assinar/<c
 
 Regras: acesso = pagamento confirmado + 1 mês + 3 dias de tolerância; atraso mantém o acesso até o fim da tolerância; estorno/chargeback fecha na hora; cancelar (em `/conta`) mantém o período já pago. Liberação manual pelo professor (`/alunos`) não expira. `npm run test:billing` testa as regras puras.
 
+**Backup.** O plano gratuito do Supabase não tem backup automático. `npm run backup` exporta usuários, cursos, módulos, aulas, matrículas e assinaturas em JSON para `~/Backups/evolveacademy/<data>` (ou `BACKUP_DIR`), sempre fora do repositório. Os arquivos têm dados pessoais e hashes de senha: guarde com cuidado. Rode antes de mudanças e uma vez por semana.
+
 ## Estrutura do Projeto
 
 ```
